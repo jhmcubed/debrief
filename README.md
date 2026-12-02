@@ -38,9 +38,9 @@ other and it lines them up phase by phase, to show where one was quicker.
 - **The fight in 3D:** outside.wiki's replay in a pane above the timeline, on the playhead. Scrub, step or play in
   Debrief and it follows; drag its own trace or press its play and Debrief follows it. It needs the fight to be on
   outside.wiki for everyone: a private fight, or one the relay has let go, opens without it.
-- **Two kills, side by side:** pick another kill of the same boss (the page's own, or any fight's address) and
-  Debrief lines the two up wherever both reached the same point: the game's timer starting, each phase the boss calls
-  (Nex's nine, read from what she shouts), each of a raid's rooms, the kill. Then:
+- **Two kills, side by side:** pick another kill of the same boss (the page's best in one click, any of the page's
+  kills, or any fight's address) and Debrief lines the two up wherever both reached the same point: the game's timer
+  starting, each phase the boss calls (Nex's nine, read from what she shouts), each of a raid's rooms, the kill. Then:
   - B's lanes are drawn on A's clock, stretched or squeezed between those points, so the same moment of the fight is
     in the same place: A's attacks over B's, A's lost ticks over B's, and so on;
   - a split table says how long each stretch took in each kill, the difference, and the difference so far;

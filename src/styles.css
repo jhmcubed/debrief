@@ -164,6 +164,7 @@ table.fights { border-collapse: collapse; width: 100%; font-variant-numeric: tab
 .split-table tfoot th, .split-table tfoot td { border-bottom: 0; border-top: 1px solid var(--rule); }
 .ghost-map { display: block; width: 100%; aspect-ratio: 1; margin-top: 8px; background: #050505; border: 1px solid var(--rule); border-radius: 3px; }
 .compare-pick .fights { max-width: 560px; }
+.compare-best { margin: 0 0 10px; }
 .compare-paste { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
 .compare-paste input { background: #000; border: 1px solid var(--rule); border-radius: 3px; padding: 2px 8px; min-width: min(420px, 70vw); }
 .compare-paste input:focus { outline: none; border-color: var(--teal); }

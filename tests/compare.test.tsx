@@ -160,7 +160,12 @@ describe("picking a kill to compare with", () => {
             { id: SLOW, foe: "Nex", label: "Nex", at: 1764547200000, ticks: 260, died: false, taken: 0, dealt: 0, size: 1, public: true, times: [{ boss: "Nex", time: "2:23.40", t: 240 }] },
             { id: "angel", foe: "Mad Angel", label: "Mad Angel", at: 1764547200000, ticks: 140, died: false, taken: 0, dealt: 0, size: 1, public: true, times: [{ boss: "Mad Angel", time: "1:19.20", t: 132 }] },
           ],
-          history: [],
+          history: [
+            { key: "Nex", boss: "Nex", at: 1763000000000, t: 81, time: "0:52.20", best: true, id: "first-best" },
+            { key: "Nex", boss: "Nex", at: 1763500000000, t: 81, time: "0:48.60", best: true, id: "best" },
+            { key: "Nex", boss: "Nex", at: 1764000000000, t: 290, time: "1:40.20", id: "older" },
+            { key: "Mad Angel", boss: "Mad Angel", at: 1764000000000, t: 70, time: "0:42.00", best: true, id: "angel-best" },
+          ],
         }),
       ),
     );
@@ -174,6 +179,10 @@ describe("picking a kill to compare with", () => {
     const times = within(pick).getAllByRole("row").map((r) => within(r).getAllByRole("cell")[1].textContent);
     expect(times).toEqual(["0:58.80", "1:40.20"]);
     expect(within(pick).getAllByRole("row")[0]).toHaveTextContent("fastest · a demo");
+
+    // the page's best Nex, one click
+    fireEvent.click(within(pick).getByRole("button", { name: "with the best, 0:48.60" }));
+    expect(onCompare).toHaveBeenLastCalledWith({ channel: "sburb", id: "best" });
 
     fireEvent.click(within(pick).getByRole("button", { name: "Nex, a quick kill" }));
     expect(onCompare).toHaveBeenLastCalledWith({ channel: "sburb", id: QUICK });

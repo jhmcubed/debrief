@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Study as StudyData } from "../analysis/study";
 import { seconds } from "../analysis/times";
 import { DEMOS } from "../demos";
-import { fetchFights, type FightMeta } from "../relay";
+import { fetchFights, type FightMeta, type TimeEntry } from "../relay";
 import { fightRef, type FightRef } from "../url";
 
 interface Candidate {
@@ -35,6 +35,14 @@ function fromRelay(channel: string, fights: FightMeta[], boss: string, not: stri
   return out;
 }
 
+/** The page's best time at this boss, from its times history, when its fight is still there to read (the relay keeps a best). */
+function bestOf(channel: string, history: TimeEntry[], boss: string, not: string): Candidate | null {
+  let best: TimeEntry | null = null;
+  for (const e of history)
+    if (e.best && e.id && e.id !== not && norm(e.boss) === boss && (!best || seconds(e.time) < seconds(best.time))) best = e;
+  return best ? { ref: { channel, id: best.id! }, when: "", time: best.time, sec: seconds(best.time), tag: "the best" } : null;
+}
+
 /**
  * Another kill to hold this one against: the same boss's fights on the same page (the relay's, and the site's own
  * demos), fastest first, or any fight by its address.
@@ -42,13 +50,18 @@ function fromRelay(channel: string, fights: FightMeta[], boss: string, not: stri
 export function ComparePick({ study, channel, id, onCompare, onClose }: { study: StudyData; channel: string; id: string; onCompare(r: FightRef): void; onClose(): void }) {
   const boss = norm(study.name);
   const [relay, setRelay] = useState<Candidate[] | null>(null);
+  const [best, setBest] = useState<Candidate | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [bad, setBad] = useState(false);
   useEffect(() => {
     let live = true;
     fetchFights(channel)
-      .then((d) => live && setRelay(fromRelay(channel, d.fights, boss, id)))
+      .then((d) => {
+        if (!live) return;
+        setRelay(fromRelay(channel, d.fights, boss, id));
+        setBest(bestOf(channel, d.history, boss, id));
+      })
       .catch((e) => live && setErr(String(e?.message || e)));
     return () => {
       live = false;
@@ -62,6 +75,8 @@ export function ComparePick({ study, channel, id, onCompare, onClose }: { study:
     return out.sort((x, y) => x.sec - y.sec);
   }, [relay, channel, id, boss]);
   const fastest = list.find((c) => Number.isFinite(c.sec));
+  // (one click: the page's best when its fight is still there, else the quickest kill that is)
+  const one = best ?? fastest ?? null;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const r = fightRef(typed);
@@ -77,6 +92,16 @@ export function ComparePick({ study, channel, id, onCompare, onClose }: { study:
           close
         </button>
       </div>
+      {one ? (
+        <p className="compare-best">
+          <button className="chip on" onClick={() => onCompare(one.ref)}>
+            {best ? "with the best" : "with the fastest here"}, {one.time}
+          </button>{" "}
+          <span className="dim">
+            {best ? `the page's best ${study.name} kill` : study.kill?.pb ? `(the best, ${study.kill.pb}, isn't a fight the page still has)` : ""}
+          </span>
+        </p>
+      ) : null}
       {err ? <p className="error">the relay didn't answer ({err})</p> : null}
       {!relay && !err ? <p className="empty">reading the page's fights…</p> : null}
       {list.length ? (
