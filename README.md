@@ -60,7 +60,8 @@ everyone's times, your trend, where you stood and how long each phase took, kill
       colour, and an animation keeps its colour in every phase it leads.
 - **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, with `&vs=<page>/<fight>` for a
   compare, and `?b=<boss>&p=<page>` for a boss (`?b=` alone lists every one), so any view is a link. Another link
-  opens the same tick on outside.wiki itself.
+  opens the same tick on outside.wiki itself, and outside.wiki's fight pages link back: a fight others can open has
+  **study this fight** over it, which opens it here at the tick it's on.
 - **Keys:**
 
   | key | does |
