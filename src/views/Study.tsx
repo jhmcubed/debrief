@@ -268,7 +268,7 @@ export function Controls({ tl, lostCount = 0 }: { tl: TL; lostCount?: number }) 
       <button className="chip" onClick={() => tl.seek(t - 1)} aria-label="a tick back">
         ◀
       </button>
-      <button className="chip on play" onClick={() => tl.toggle()} aria-label={playing ? "pause" : "play"}>
+      <button className="chip on play primary" onClick={() => tl.toggle()} aria-label={playing ? "pause" : "play"}>
         {playing ? "pause" : "play"}
       </button>
       <button className="chip" onClick={() => tl.seek(t + 1)} aria-label="a tick on">
@@ -279,7 +279,7 @@ export function Controls({ tl, lostCount = 0 }: { tl: TL; lostCount?: number }) 
       </span>
       <span className="rates" role="group" aria-label="speed">
         {RATES.map((r) => (
-          <button key={r} className={"chip" + (r === rate ? " on" : "")} onClick={() => tl.set({ rate: r })}>
+          <button key={r} className={"chip" + (r === rate ? " on" : "")} aria-pressed={r === rate} onClick={() => tl.set({ rate: r })}>
             {r}×
           </button>
         ))}

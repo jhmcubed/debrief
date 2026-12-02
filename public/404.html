@@ -3,7 +3,7 @@
   Cloudflare Pages serves this for any path it doesn't have. Without it, Pages treats the site as a single-page app
   and answers every unknown path with index.html, a 200: a script asked for mid-deploy then comes back as HTML, and a
   browser keeps that under the script's name for hours. Debrief's views all live in the address's query (/?f=...),
-  so no path needs that fallback.
+  so no path needs that fallback. It wears the outstation's look, as the site does (src/outstation.css).
 -->
 <html lang="en">
   <head>
@@ -12,18 +12,27 @@
     <meta name="robots" content="noindex" />
     <title>not here · debrief</title>
     <style>
-      html, body { margin: 0; background: #000; color: #fff; font: 16px/1.5 ui-monospace, monospace; }
-      main { max-width: 60ch; margin: 18vh auto; padding: 0 16px; }
-      h1 { font-weight: normal; font-size: 28px; margin: 0 0 8px; }
-      h1 span { color: #b9ff00; }
-      p { color: rgba(255, 255, 255, 0.62); }
-      a { color: #fff; text-underline-offset: 3px; }
-      a:hover { color: #0494aa; }
+      @font-face { font-family: "RuneScape Chat '07"; src: url("/fonts/runescape-chat.woff2") format("woff2"); font-display: swap; }
+      @font-face { font-family: "RuneScape Large"; src: url("/fonts/runescape-large.woff2") format("woff2"); font-display: swap; }
+      html, body { margin: 0; background: #5f574f; color: #f4efe6; font: 16px/1.4 "RuneScape Chat '07", ui-monospace, monospace; -webkit-font-smoothing: none; }
+      main { max-width: 64ch; margin: 16vh auto; padding: 0 16px; }
+      h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font: 20px/1 "RuneScape Large", serif; color: #b9ff00; text-shadow: 1px 1px 0 #1d1a16; }
+      /* the pixel star (the outstation's title bar) */
+      h1::before { content: ""; width: 2px; height: 2px; margin: 6px; background: #b9ff00;
+        box-shadow: 2px 0 #b9ff00, 4px 0 #b9ff00, 6px 0 #b9ff00, -2px 0 #b9ff00, -4px 0 #b9ff00, -6px 0 #b9ff00, 0 2px #b9ff00, 0 4px #b9ff00,
+          0 6px #b9ff00, 0 -2px #b9ff00, 0 -4px #b9ff00, 0 -6px #b9ff00, 2px 2px #b9ff00, 4px 4px #b9ff00, -2px 2px #b9ff00, -4px 4px #b9ff00,
+          2px -2px #b9ff00, 4px -4px #b9ff00, -2px -2px #b9ff00, -4px -4px #b9ff00; }
+      /* a plate: a lit top edge, a shaded bottom one, a soft shadow */
+      p { margin: 0; padding: 12px 16px; background: #72695f; border: 1px solid #4a433a; border-radius: 4px;
+        box-shadow: inset 0 1px 0 #887e72, inset 0 -1px 0 #2c2721, 0 3px 10px rgba(0, 0, 0, 0.27); }
+      a { color: #f4efe6; text-decoration-color: #a19a91; text-underline-offset: 3px; }
+      a:hover { color: #fff; text-decoration-color: #0494aa; }
+      a:focus-visible { outline: 2px solid #5fe6f5; outline-offset: 2px; }
     </style>
   </head>
   <body>
     <main>
-      <h1>debrief <span>✼</span></h1>
+      <h1>debrief</h1>
       <p>Nothing is at this address. Every fight, compare and boss opens from <a href="/">the front page</a>, with what it shows in the address after a <code>?</code>.</p>
     </main>
   </body>

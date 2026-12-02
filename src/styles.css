@@ -189,7 +189,7 @@ table.fights { border-collapse: collapse; width: 100%; font-variant-numeric: tab
 .chart-box { position: relative; }
 .trend .best-line { fill: none; stroke: var(--lime); stroke-width: 2; }
 .trend .pb-line { fill: none; stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 4 3; }
-.kill-dot { fill: rgba(255, 255, 255, 0.7); stroke: #0a0a0a; stroke-width: 2; }
+.kill-dot { fill: rgba(255, 255, 255, 0.7); stroke: var(--surface, #0a0a0a); stroke-width: 2; }
 .kill-dot.record { fill: var(--lime); }
 .kill-dot.on { stroke: var(--teal); }
 .trend .hit { fill: transparent; }

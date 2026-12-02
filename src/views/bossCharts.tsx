@@ -13,7 +13,8 @@ function useWidth<T extends HTMLElement>(fallback: number) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setW(Math.max(260, Math.round(el.clientWidth)) || fallback));
+    // (its content box: a look may pad the figure)
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e.contentRect.width)) || fallback));
     ro.observe(el);
     return () => ro.disconnect();
   }, [fallback]);

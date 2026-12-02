@@ -78,6 +78,8 @@ export function writeRoute(r: Route): string {
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
   if (r.fight && !r.vs && r.three) q.set("3d", "1");
+  // (?look=classic, the black look from before the outstation's, stays as the address changes: index.html reads it)
+  if (typeof location !== "undefined" && /[?&]look=classic(&|$)/.test(location.search)) q.set("look", "classic");
   const s = q.toString().replace(/%2F/g, "/").replace(/%27/g, "'");
   return s ? "?" + s : "";
 }

@@ -158,7 +158,7 @@ function Board({ rows, name, open, compare }: { rows: BoardRow[]; name: string; 
         <button className={"chip" + (bestOnly ? " on" : "")} aria-pressed={bestOnly} onClick={() => setBestOnly(!bestOnly)}>
           each page's quickest
         </button>
-        <button className="chip on board-go" disabled={picked.length !== 2} onClick={go}>
+        <button className="chip on board-go primary" disabled={picked.length !== 2} onClick={go}>
           compare the two picked
         </button>
       </div>
@@ -308,7 +308,7 @@ function AcrossPart({ page, fights, name, bossKey: key }: { page: PageData; figh
     <div className="across">
       {reading.state === "idle" ? (
         <p>
-          <button className="chip on" onClick={start}>
+          <button className="chip on primary" onClick={start}>
             read {page.name}'s {refs.length} {name} fight{refs.length === 1 ? "" : "s"}
           </button>{" "}
           <span className="dim">

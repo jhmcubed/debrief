@@ -1,0 +1,133 @@
+/* Debrief in the outstation's look, as outside.wiki's fight page has worn it since 11/21/2026: its stylesheet
+   (outside-wiki's public/_outside/replay/look-outstation.css) translates the outstation app's own window
+   (jhmcubed/outstation, client/src/theme.rs and ui.rs) into CSS, and this follows it.
+
+   - the colours: theme.rs's taupe tones (the page, a plate, its lit edge, the dark windows, the lines, the hover
+     boxes, the words, the buttons' well, RuneScape's shadow), lime, teal and the app's pink.
+   - the window: the title bar (the pixel star, the name in RuneScape Large 20 over a 1 px shadow); every panel a plate
+     (a 4 px corner, a lit top edge and a shaded bottom one, four rivets, a soft shadow); and everything read off a
+     fight in a dark window (the chat's frame: the inset, a 1 px line, a 3 px corner): the timeline, the log, the
+     numbers, the tables, the charts and the maps.
+   - the buttons (button(): lime words on the well in a thin line, teal under the hand with white words; the one in
+     use lit lime-dark with a lime edge, the others in a row grey); the main one on a view (pink_button()) for play,
+     reading a page's kills and comparing.
+
+   Why the dark windows hold so much: on the plate (#72695f) even the app's own grey words reach only 3.45:1, its pink
+   1.55:1 and teal 1.49:1. So a plate carries the light words, lime, headings and buttons; every colour that means
+   something (the lanes, pink for what went wrong, the charts' animation colours) sits on the inset (#2c2721), where
+   each passes (lime 12.2, sky 7.9, pink 5.6, teal 4.1; the animation colours pass every check of the dataviz
+   validator there). Every rule is under html.look-outstation, which index.html sets unless the address has
+   ?look=classic, so styles.css alone is still the black look from before. */
+
+@font-face { font-family: "RuneScape Large"; src: url("/fonts/runescape-large.woff2") format("woff2"); font-display: swap; }
+
+html.look-outstation {
+  /* theme.rs at tint 0 (taupe), as look-outstation.css works them out */
+  --o-bg: #5f574f; --o-plate: #72695f; --o-plate-hi: #887e72; --o-inset: #2c2721; --o-line: #4a433a; --o-tip: #3f3931;
+  --o-tip-line: #6c6256; --o-text: #f4efe6; --o-dim: #d5cec3; --o-faint: #a19a91; --o-well: #4f4840; --o-shadow: #1d1a16;
+  --o-lime: #b9ff00; --o-lime-dim: #628217; --o-teal: #0494aa; --o-pink: #ff2d95; --o-cyan: #5fe6f5;
+  --o-bright: #dcffa6;   /* (lime toward white: lime's words on a plate, 4.8:1) */
+  --o-pink-words: #ffb3d6;   /* (the main button's words: the app's pink, lightened to read on its pinkish well, 4.9:1) */
+  /* a plate's rivets (theme::plate: a 1.6 dot in the faint brown, a glint above-left of it), 3 px in from each corner */
+  --o-rivet: radial-gradient(circle at 1.6px 1.6px, var(--o-plate-hi) 0 0.7px, transparent 0.8px),
+             radial-gradient(circle at 2px 2px, var(--o-faint) 0 1.6px, transparent 1.8px);
+  /* Debrief's own names, on the page and in a dark window (a plate sets its own below) */
+  --ink: var(--o-text); --dim: var(--o-dim); --faint: var(--o-faint); --rule: var(--o-line); --panel: var(--o-inset);
+  --surface: var(--o-inset);
+  background: var(--o-bg);
+}
+html.look-outstation body { background: var(--o-bg); color: var(--o-text); }
+html.look-outstation ::selection { background: var(--o-lime-dim); color: var(--o-text); }
+html.look-outstation * { scrollbar-width: thin; scrollbar-color: var(--o-tip-line) var(--o-inset); }
+/* (cyan rings: 3.6:1 or more on every surface here, where teal's vanish on a plate) */
+html.look-outstation :focus-visible { outline-color: var(--o-cyan); }
+html.look-outstation a, html.look-outstation .link { text-decoration-color: var(--o-faint); }
+html.look-outstation a:hover, html.look-outstation .link:hover { color: #fff; text-decoration-color: var(--o-teal); }
+
+/* ---- the title bar (ui.rs, title_bar): the pixel star, the name, and what it's for --------------------------------- */
+html.look-outstation .page { padding-top: 4px; }
+html.look-outstation .top { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-height: 32px; margin: 0 0 6px; }
+html.look-outstation .top h1 { font: 20px/1 "RuneScape Large", "Times New Roman", serif; letter-spacing: 0; }
+html.look-outstation .home-link { display: inline-flex; align-items: center; gap: 10px; color: var(--o-lime); text-shadow: 1px 1px 0 var(--o-shadow); }
+html.look-outstation .home-link:hover { color: #fff; }
+html.look-outstation .home-link .star { display: none; }
+/* the site's star (pixel_star: arms of 3 and diagonals of 2 on the 2 px grid), lime */
+html.look-outstation .home-link::before { content: ""; flex: none; width: 2px; height: 2px; margin: 6px; background: var(--o-lime);
+  box-shadow: 2px 0 var(--o-lime), 4px 0 var(--o-lime), 6px 0 var(--o-lime), -2px 0 var(--o-lime), -4px 0 var(--o-lime), -6px 0 var(--o-lime),
+    0 2px var(--o-lime), 0 4px var(--o-lime), 0 6px var(--o-lime), 0 -2px var(--o-lime), 0 -4px var(--o-lime), 0 -6px var(--o-lime),
+    2px 2px var(--o-lime), 4px 4px var(--o-lime), -2px 2px var(--o-lime), -4px 4px var(--o-lime),
+    2px -2px var(--o-lime), 4px -4px var(--o-lime), -2px -2px var(--o-lime), -4px -4px var(--o-lime); }
+html.look-outstation .top .lede { margin: 0; font-size: 14px; color: var(--o-dim); }
+
+/* ---- every panel a plate (theme::plate) -------------------------------------------------------------------------- */
+html.look-outstation .panel {
+  /* a plate's words: one light weight (the app's grey is 3.45:1 here), lime lightened, pink only in a dark window */
+  --ink: var(--o-text); --dim: var(--o-text); --faint: var(--o-dim); --lime: var(--o-bright); --rule: var(--o-line); --panel: var(--o-plate);
+  color: var(--o-text); padding: 12px 16px; margin-bottom: 12px; border: 1px solid var(--o-line); border-radius: 4px;
+  background: var(--o-rivet) left 3px top 3px / 4px 4px no-repeat, var(--o-rivet) right 3px top 3px / 4px 4px no-repeat,
+    var(--o-rivet) left 3px bottom 3px / 4px 4px no-repeat, var(--o-rivet) right 3px bottom 3px / 4px 4px no-repeat, var(--o-plate);
+  box-shadow: inset 0 1px 0 var(--o-plate-hi), inset 0 -1px 0 var(--o-inset), 0 3px 10px rgba(0, 0, 0, 0.27); }
+/* a drawer's heading (lime 16, over RuneScape's shadow) */
+html.look-outstation .panel h2, html.look-outstation .panel h3 { font-size: 16px; color: var(--o-lime); text-shadow: 1px 1px 0 var(--o-shadow); }
+/* a view's own name, as the fight's on the top plate (RuneScape Large) */
+html.look-outstation .summary h2 { font: 24px/1.1 "RuneScape Large", "Times New Roman", serif; }
+html.look-outstation .summary h2 .dim { font: 16px/1 "RuneScape Chat '07", ui-monospace, monospace; color: var(--o-text); text-shadow: none; }
+html.look-outstation .note { color: var(--o-text); }
+html.look-outstation .fights td { border-bottom-color: rgba(29, 26, 22, 0.24); }
+
+/* ---- the dark windows (the chat's frame): everything read off a fight -------------------------------------------- */
+html.look-outstation :is(.tl, .vl, .stats, .verdict > span:first-child, .board-scroll, .chart, .at-tick dl, .split-table, .replay-stage, .ghost-map, .error, .demo) {
+  --ink: var(--o-text); --dim: var(--o-dim); --faint: var(--o-faint); --lime: var(--o-lime); --pink: #ff69b4; --rule: var(--o-line); --panel: var(--o-inset); }
+html.look-outstation :is(.tl, .vl, .stats, .verdict > span:first-child, .board-scroll, .chart, .at-tick dl, .split-table, .replay-stage, .ghost-map) {
+  color: var(--o-text); background: var(--o-inset); border: 1px solid var(--o-line); border-radius: 3px; }
+html.look-outstation .timeline-panel { padding: 10px 12px; }
+html.look-outstation .tl-label { padding-left: 8px; }
+html.look-outstation .vl { border-top: 1px solid var(--o-line); }
+html.look-outstation .stats { padding: 8px 12px; margin-top: 10px; }
+html.look-outstation .verdict > span:first-child { padding: 5px 10px; }
+html.look-outstation .compare-actions { padding-left: 10px; }
+html.look-outstation .board-scroll { padding: 0 8px; }
+html.look-outstation .board th { background: var(--o-inset); }
+html.look-outstation .board-scroll .fights td { border-bottom-color: rgba(255, 255, 255, 0.06); }
+html.look-outstation .chart { padding: 8px 10px 10px; }
+html.look-outstation .heat-map { background: transparent; border-color: var(--o-line); }
+html.look-outstation .across-grid .chart { margin-top: 0; }
+html.look-outstation .at-tick dl { padding: 8px 10px; }
+html.look-outstation .split-table { border-collapse: separate; border-spacing: 0; padding: 4px 8px; }
+html.look-outstation .split-table th, html.look-outstation .split-table td { border-bottom-color: rgba(255, 255, 255, 0.06); }
+html.look-outstation .replay-stage, html.look-outstation .ghost-map { background: var(--o-inset); }
+/* what went wrong: pink, so in a small dark window of its own */
+html.look-outstation .error { color: var(--pink); background: var(--o-inset); border-left: 2px solid var(--o-pink); border-radius: 2px; padding: 4px 8px; }
+html.look-outstation p.error { width: fit-content; max-width: 100%; }
+html.look-outstation .panel.error { padding: 10px 14px; border: 1px solid var(--o-line); border-left: 2px solid var(--o-pink); border-radius: 3px; background: var(--o-inset); box-shadow: none; }
+/* the hover boxes: the tip's panel and line, with its shadow */
+html.look-outstation .tl-tip, html.look-outstation .chart-tip { color: var(--o-text); background: var(--o-tip); border: 0; outline: 1px solid var(--o-tip-line); border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.43); }
+
+/* ---- the buttons (button()) -------------------------------------------------------------------------------------- */
+html.look-outstation .chip { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; font-size: 14px; line-height: 1;
+  color: var(--o-lime); background: var(--o-well); border: 1px solid var(--o-line); border-radius: 2px; white-space: nowrap; }
+/* (one of a row of choices: grey, and the one in use lit) */
+html.look-outstation .chip[aria-pressed="false"] { color: var(--o-dim); }
+html.look-outstation .chip.on { color: var(--o-lime); background: color-mix(in srgb, var(--o-well) 40%, var(--o-lime-dim)); border-color: var(--o-lime); }
+/* the main act on a view (pink_button(): "transmit"), and grey once it's going, as "go dark" is */
+html.look-outstation .chip.primary { height: 24px; padding: 0 9px; font-size: 16px; color: var(--o-pink-words);
+  background: color-mix(in srgb, var(--o-well) 82%, var(--o-pink)); border-color: var(--o-pink); }
+html.look-outstation .chip.play[aria-label="pause"] { color: var(--o-dim); background: var(--o-well); border-color: var(--o-line); }
+html.look-outstation .chip:hover:not(:disabled), html.look-outstation .chip:focus-visible {
+  color: #fff; background: color-mix(in srgb, var(--o-well) 70%, var(--o-teal)); border-color: var(--o-teal); }
+html.look-outstation .chip:disabled { opacity: 1; color: var(--o-faint); background: var(--o-well); border-color: var(--o-line); }
+html.look-outstation .log-head .chip, html.look-outstation .seg-picks .chip { padding: 0 7px; }
+html.look-outstation .controls { gap: 6px; }
+html.look-outstation .tick-readout { color: var(--o-text); }
+
+/* the front page's fights to try, as wells: lime names, grey words, teal under the hand */
+html.look-outstation .demo { background: var(--o-well); border: 1px solid var(--o-line); border-radius: 2px; color: var(--o-text); }
+html.look-outstation .demo:hover { background: color-mix(in srgb, var(--o-well) 70%, var(--o-teal)); border-color: var(--o-teal); }
+html.look-outstation .demo:hover .demo-title { color: #fff; }
+html.look-outstation .demo-title { color: var(--o-lime); }
+
+/* a box you'd type in (the answer row's) */
+html.look-outstation .compare-paste input { color: var(--o-text); background: var(--o-inset); border: 1px solid var(--o-line); border-radius: 2px; }
+html.look-outstation .compare-paste input:focus { border-color: var(--o-teal); }
+
+html.look-outstation .foot { color: var(--o-dim); }

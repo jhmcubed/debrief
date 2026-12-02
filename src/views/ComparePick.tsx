@@ -94,7 +94,7 @@ export function ComparePick({ study, channel, id, onCompare, onClose }: { study:
       </div>
       {one ? (
         <p className="compare-best">
-          <button className="chip on" onClick={() => onCompare(one.ref)}>
+          <button className="chip on primary" onClick={() => onCompare(one.ref)}>
             {best ? "with the best" : "with the fastest here"}, {one.time}
           </button>{" "}
           <span className="dim">

@@ -139,6 +139,11 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick states and rows.
   Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane redrawn. A test
   holds it to that.
+- **It wears the outstation's look,** as outside.wiki's fight page does: the outstation app's taupe plates, small
+  buttons and pixel-star title bar, after outside.wiki's own translation of the app into CSS
+  ([`src/outstation.css`](src/outstation.css)). Everything read off a fight sits in the app's dark windows, because the
+  colours that mean something (the lanes, pink for what went wrong, the charts' animation colours) pass a contrast
+  check there and not on the taupe. `?look=classic` keeps the black look from before.
 - **Kill times are the game's own:** a TypeScript port of outside.wiki's reader, itself after RuneLite's
   ChatCommandsPlugin. It is tested on the game's real lines, including a raid with two attempts.
 - **The 3D view is outside.wiki's own replay, in a frame, kept in step by messages.** [`src/replay/bridge.ts`](src/replay/bridge.ts)
