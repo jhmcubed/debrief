@@ -134,7 +134,8 @@ src/
   - the study's keys, filters and 3D link;
   - the app falling back to the site's own copy of a fight the relay has let go.
 
-CI runs the typecheck, the tests and the build on every push.
+CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed
+to Cloudflare Pages, so a red build never ships.
 
 The rules were also checked by hand against all 246 public fights on the relay, kept out of this repository: 22 kinds
 of fight across 16 pages, Nex to the Chambers of Xeric. Every one reads, and every kill time the relay had worked out
@@ -153,6 +154,13 @@ npm test
 npm run build      # dist/, a static site
 npm run bench      # read-and-study timings
 ```
+
+## Licence
+
+The code is [MIT](LICENSE). Not covered by it:
+- the game's fonts in `public/fonts` (Jagex's);
+- Blert's attack table (MIT, Blert's own: see [THIRD_PARTY.md](THIRD_PARTY.md));
+- the recordings in `public/demo` and `tests/fixtures` (sburb's own fights, here as demos and test data).
 
 ## Credits
 
