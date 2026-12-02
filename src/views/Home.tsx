@@ -1,16 +1,28 @@
 import { useEffect, useState } from "react";
-import { DEMOS } from "../demos";
+import { COMPARES, DEMOS } from "../demos";
 import { fetchChannels, fetchFights, type Channel, type FightMeta, type TimeEntry } from "../relay";
+import type { FightRef } from "../url";
 
 /** The front page: what Debrief is, the fights to try it on, and every page's public fights. */
-export function Home({ page, open, choosePage }: { page: string | null; open(channel: string, id: string): void; choosePage(channel: string | null): void }) {
+export function Home({
+  page,
+  open,
+  compare,
+  choosePage,
+}: {
+  page: string | null;
+  open(channel: string, id: string): void;
+  compare?(a: FightRef, b: FightRef): void;
+  choosePage(channel: string | null): void;
+}) {
   return (
     <>
       <section className="panel intro">
         <p>
           outside.wiki's replays are for <em>watching</em> a fight. Debrief is for <em>studying</em> one: every attack named from the weapon and
           its animation, the ticks your weapon was ready and nothing happened, the damage both ways, your prayers and the boss's moves, all on one
-          timeline you can scrub, zoom and share as a link.
+          timeline you can scrub, zoom and share as a link. Hold two kills of one boss against each other and it lines them up phase by phase, to
+          show where one was quicker.
         </p>
       </section>
       <section className="panel">
@@ -27,6 +39,20 @@ export function Home({ page, open, choosePage }: { page: string | null; open(cha
               </button>
             </li>
           ))}
+          {compare
+            ? COMPARES.map((c) => (
+                <li key={c.a + c.b}>
+                  <button className="demo demo-compare" onClick={() => compare({ channel: c.channel, id: c.a }, { channel: c.channel, id: c.b })}>
+                    <span className="demo-title">
+                      <span className="side side-a">A</span>
+                      <span className="side side-b">B</span>
+                      {c.title}
+                    </span>
+                    <span className="dim">{c.note}</span>
+                  </button>
+                </li>
+              ))
+            : null}
         </ul>
       </section>
       <Pages page={page} open={open} choosePage={choosePage} />

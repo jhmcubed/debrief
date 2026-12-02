@@ -44,12 +44,18 @@ export const COLORS = {
 
 export const FONT = "16px \"RuneScape Chat '07\", ui-monospace, monospace";
 
-/** The whole units in view, each with its x and width; a unit is at least a css pixel wide when drawn. */
+/**
+ * The whole units in view, each with its x and width (to the next unit's x, so a view read through another clock, as
+ * a warped lane's is, draws each unit as wide as it is there); a unit is at least a css pixel wide when drawn.
+ */
 function eachUnit(v: LaneView, fn: (u: number, x: number, w: number) => void, length = Infinity): void {
   const a = Math.max(0, Math.floor(v.from)),
     b = Math.min(length - 1, Math.ceil(v.to));
-  const uw = 1 / v.upp;
-  for (let u = a; u <= b; u++) fn(u, v.x(u), Math.max(1, uw));
+  for (let u = a, x = v.x(a); u <= b; u++) {
+    const next = v.x(u + 1);
+    fn(u, x, Math.max(1, next - x));
+    x = next;
+  }
 }
 
 export interface Span {
@@ -249,21 +255,19 @@ export function stateLane(o: {
     label: o.label,
     height: o.height ?? 18,
     draw(ctx, v) {
-      const px = new Map<number, number>();
-      const uw = 1 / v.upp;
+      const px = new Map<number, [number, number]>();
       eachUnit(
         v,
-        (u, x) => {
+        (u, x, uw) => {
           const s = o.states[u];
           if (!s) return;
           const k = Math.floor(x);
           const was = px.get(k);
-          if (was == null || (rank.get(s) ?? 99) < (rank.get(was) ?? 99)) px.set(k, s);
+          if (was == null || (rank.get(s) ?? 99) < (rank.get(was[0]) ?? 99)) px.set(k, [s, Math.max(1, uw - (uw > 4 ? 1 : 0))]);
         },
         o.states.length,
       );
-      const w = Math.max(1, uw - (uw > 4 ? 1 : 0));
-      for (const [x, s] of px) {
+      for (const [x, [s, w]] of px) {
         ctx.fillStyle = o.colors[s] ?? COLORS.faint;
         ctx.fillRect(x, 3, w, v.h - 6);
       }
@@ -304,7 +308,7 @@ export function rowsLane(o: { id: string; label: string; rows: Row[]; rowHeight?
           const k = u - r.from;
           const val = r.values[k];
           const x = v.x(u),
-            w = Math.max(1, 1 / v.upp);
+            w = Math.max(1, v.x(u + 1) - x);
           if (r.present && !r.present[k]) continue;
           if (labelX < 0) labelX = x;
           if (Number.isNaN(val)) {

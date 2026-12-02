@@ -8,6 +8,8 @@ import { useTimelineKeys } from "../timeline/keys";
 import { createTimeline, RATES, useTimeline, type Timeline as TL } from "../timeline/store";
 import { Timeline } from "../timeline/Timeline";
 import { VirtualList } from "../timeline/VirtualList";
+import type { FightRef } from "../url";
+import { ComparePick } from "./ComparePick";
 import { fightLanes, jumps, rulerFormat, tickTitle } from "./fightLanes";
 
 export interface StudyProps {
@@ -27,9 +29,30 @@ export interface StudyProps {
   /** where it was read from, and how long that took */
   source?: string;
   loadMs?: number;
+  /** another kill was picked to hold this one against */
+  onCompare?(r: FightRef): void;
 }
 
-export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs }: StudyProps) {
+/** The address follows the playhead and the view, a few times a second at most. */
+export function useFollow(tl: TL, onMove?: (t: number, zoom: [number, number]) => void) {
+  useEffect(() => {
+    if (!onMove) return;
+    let timer = 0;
+    const off = tl.subscribe(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const s = tl.get();
+        onMove(Math.floor(s.t), [s.from, s.to]);
+      }, 400);
+    });
+    return () => {
+      off();
+      clearTimeout(timer);
+    };
+  }, [tl, onMove]);
+}
+
+export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare }: StudyProps) {
   const f = study.fight;
   const tl = useMemo(
     () => createTimeline(f.ticks - 1, { t: t ?? 0, from: zoom?.[0], to: zoom?.[1] }),
@@ -40,6 +63,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
   const lanes = useMemo(() => fightLanes(study), [study]);
   const jump = useMemo(() => jumps(study), [study]);
   const [open3d, setOpen3d] = useState(!!three);
+  const [picking, setPicking] = useState(false);
   const show3d = useCallback(
     (open: boolean) => {
       setOpen3d(open);
@@ -48,18 +72,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
     [onThree],
   );
 
-  // the address follows the playhead and the view, a few times a second at most
-  useEffect(() => {
-    if (!onMove) return;
-    let timer = 0;
-    return tl.subscribe(() => {
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const s = tl.get();
-        onMove(Math.floor(s.t), [s.from, s.to]);
-      }, 400);
-    });
-  }, [tl, onMove]);
+  useFollow(tl, onMove);
 
   const keys = useMemo(
     () => ({
@@ -74,6 +87,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
         if (prev != null) (tl.seek(prev), tl.reveal(prev));
       },
       "3": () => show3d(!open3d),
+      c: () => onCompare && setPicking((p) => !p),
       d: () => {
         if (jump.myDeath != null) {
           const at = Math.max(0, jump.myDeath - 20);
@@ -82,21 +96,33 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
         }
       },
     }),
-    [tl, jump, show3d, open3d],
+    [tl, jump, show3d, open3d, onCompare],
   );
   useTimelineKeys(tl, keys);
 
   return (
     <div className="study">
-      <Summary study={study} channel={channel} id={id} tl={tl} source={source} loadMs={loadMs} open3d={open3d} show3d={show3d} />
-      <Controls tl={tl} study={study} lostCount={jump.lost.length} />
+      <Summary
+        study={study}
+        channel={channel}
+        id={id}
+        tl={tl}
+        source={source}
+        loadMs={loadMs}
+        open3d={open3d}
+        show3d={show3d}
+        picking={onCompare ? picking : null}
+        pick={setPicking}
+      />
+      {onCompare && picking ? <ComparePick study={study} channel={channel} id={id} onCompare={onCompare} onClose={() => setPicking(false)} /> : null}
+      <Controls tl={tl} lostCount={jump.lost.length} />
       {open3d ? <ReplayPane tl={tl} channel={channel} id={id} relayHasIt={relayHasIt} onClose={() => show3d(false)} /> : null}
       <div className="panel timeline-panel">
         <Timeline tl={tl} lanes={lanes} format={rulerFormat} title={tickTitle} label={`${study.name} timeline`} />
         <p className="note keys">
           click or drag to move · shift-drag to select · wheel to zoom, shift-wheel to pan · space plays · ← → a tick
           (shift: ten) · [ ] speed · n / p next or last lost tick{jump.myDeath != null ? " · d the 20 ticks before you fell" : ""} · 0 all of it · 3
-          the 3D view
+          the 3D view{onCompare ? " · c compare with another kill" : ""}
         </p>
       </div>
       <div className="study-bottom">
@@ -116,6 +142,8 @@ function Summary({
   loadMs,
   open3d,
   show3d,
+  picking,
+  pick,
 }: {
   study: StudyData;
   channel: string;
@@ -125,6 +153,9 @@ function Summary({
   loadMs?: number;
   open3d: boolean;
   show3d(open: boolean): void;
+  /** whether the compare picker is open (null: there's nothing to compare with here) */
+  picking: boolean | null;
+  pick(open: boolean): void;
 }) {
   const f = study.fight;
   const k = study.kill;
@@ -140,6 +171,11 @@ function Summary({
         </h2>
         <span className="dim">{date}</span>
         <span className="watch">
+          {picking != null ? (
+            <button className={"chip" + (picking ? " on" : "")} aria-pressed={picking} onClick={() => pick(!picking)}>
+              compare with…
+            </button>
+          ) : null}
           <button className={"chip" + (open3d ? " on" : "")} aria-pressed={open3d} onClick={() => show3d(!open3d)}>
             3D here
           </button>
@@ -209,7 +245,7 @@ function Summary({
   );
 }
 
-function Controls({ tl, study, lostCount }: { tl: TL; study: StudyData; lostCount: number }) {
+export function Controls({ tl, lostCount = 0 }: { tl: TL; lostCount?: number }) {
   const playing = useTimeline(tl, (s) => s.playing);
   const rate = useTimeline(tl, (s) => s.rate);
   const t = useTimeline(tl, (s) => Math.floor(s.t));
@@ -228,7 +264,7 @@ function Controls({ tl, study, lostCount }: { tl: TL; study: StudyData; lostCoun
         ▶
       </button>
       <span className="tick-readout">
-        {tickTitle(t)} <span className="dim">of {clock(study.fight.ticks - 1)}</span>
+        {tickTitle(t)} <span className="dim">of {clock(tl.length)}</span>
       </span>
       <span className="rates" role="group" aria-label="speed">
         {RATES.map((r) => (
@@ -245,9 +281,9 @@ function Controls({ tl, study, lostCount }: { tl: TL; study: StudyData; lostCoun
   );
 }
 
-/** What was true at the playhead's tick. */
-function AtTick({ tl, study }: { tl: TL; study: StudyData }) {
-  const t = useTimeline(tl, (s) => Math.min(study.fight.ticks - 1, Math.floor(s.t)));
+/** What was true at the playhead's tick (read through `at` when the playhead is another fight's clock). */
+export function AtTick({ tl, study, at, label }: { tl: TL; study: StudyData; at?: (t: number) => number; label?: string }) {
+  const t = useTimeline(tl, (s) => Math.max(0, Math.min(study.fight.ticks - 1, Math.floor(at ? at(s.t) : s.t))));
   const f = study.fight;
   const weapon = weaponAt(f, t);
   const target = f.me.target[t];
@@ -255,8 +291,10 @@ function AtTick({ tl, study }: { tl: TL; study: StudyData }) {
   const fi = foe ? foeIndexAt(foe, t) : -1;
   const prayers = prayersAt(f, t).map((p) => p.toLowerCase().replace(/_/g, " "));
   return (
-    <section className="panel at-tick" aria-label="at this tick" aria-live="off">
-      <h3>at {tickTitle(t)}</h3>
+    <section className="panel at-tick" aria-label={label ? `${label} at this tick` : "at this tick"} aria-live="off">
+      <h3>
+        {label ? <span className={"side side-" + label.toLowerCase()}>{label}</span> : null}at {tickTitle(t)}
+      </h3>
       <dl>
         <dt>hitpoints</dt>
         <dd>

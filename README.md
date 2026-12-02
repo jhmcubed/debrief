@@ -5,13 +5,15 @@
 [outside.wiki](https://outside.wiki)'s replays are for *watching* a fight. Debrief is for *studying* one. It names every
 attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
-link, with outside.wiki's own 3D replay beside it, following the playhead.
+link, with outside.wiki's own 3D replay beside it, following the playhead. Hold two kills of one boss against each
+other and it lines them up phase by phase, to show where one was quicker.
 
 **[debrief.outside.wiki](https://debrief.outside.wiki)**. Try it on
 [a quick Nex kill](https://debrief.outside.wiki/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
 [a slow one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180),
-[a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw) or
-[Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1).
+[a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw),
+[Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1) or
+[the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
 
 ![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
 
@@ -36,8 +38,16 @@ link, with outside.wiki's own 3D replay beside it, following the playhead.
 - **The fight in 3D:** outside.wiki's replay in a pane above the timeline, on the playhead. Scrub, step or play in
   Debrief and it follows; drag its own trace or press its play and Debrief follows it. It needs the fight to be on
   outside.wiki for everyone: a private fight, or one the relay has let go, opens without it.
-- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, so any view is a link. Another
-  link opens the same tick on outside.wiki itself.
+- **Two kills, side by side:** pick another kill of the same boss (the page's own, or any fight's address) and
+  Debrief lines the two up wherever both reached the same point: the game's timer starting, each phase the boss calls
+  (Nex's nine, read from what she shouts), each of a raid's rooms, the kill. Then:
+  - B's lanes are drawn on A's clock, stretched or squeezed between those points, so the same moment of the fight is
+    in the same place: A's attacks over B's, A's lost ticks over B's, and so on;
+  - a split table says how long each stretch took in each kill, the difference, and the difference so far;
+  - a map shows where each player stood, both around where their boss was first seen;
+  - two panels show what was true for each at that moment.
+- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, with `&vs=<page>/<fight>` for a
+  compare, so any view is a link. Another link opens the same tick on outside.wiki itself.
 - **Keys:**
 
   | key | does |
@@ -50,6 +60,10 @@ link, with outside.wiki's own 3D replay beside it, following the playhead.
   | `d` | the 20 ticks before you died |
   | `0` | the whole fight |
   | `3` | the 3D view (Escape inside it gives the keys back) |
+  | `c` | compare with another kill |
+  | `s` | swap A and B (in a compare) |
+
+![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
 
 ![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick, the whole team at Nex, between the controls and the timeline](docs/3d.jpg)
 
@@ -76,6 +90,11 @@ link, with outside.wiki's own 3D replay beside it, following the playhead.
   can be stamped 6 and then 4 ticks apart. So when an attack comes exactly one tick sooner than the last one's cooldown
   allows, one lost tick beside it isn't counted. Some bosses let an attack skip its cooldown altogether (the Maggot
   King's punishes); Debrief takes the game at its word there.
+- **A compare's stretches** run from one point both kills reached to the next. A point counts only if it's in both
+  and in the same order in both, so a phase one kill skipped or reached out of turn is left out rather than folding
+  time back. Before the first point and after the last, a tick is a tick. With nothing shared (no kill line, no
+  phases, no rooms), the two are simply side by side from their first ticks. The verdict is the game's own two times;
+  the stretches add up to it.
 - **Damage** is what the hitsplats say, and only the kinds that take hitpoints count as damage. Drains don't count.
   A shield's cyan hitsplats (most of the Nightmare's fight) are counted on their own, as damage to a shield: their
   numbers aren't health, and a cyan max hit can read 7610. In a crowd the game shows only a few hitsplats at once, so
@@ -119,6 +138,10 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
     own commands are told apart from those, so nothing echoes.
 
   The frame is only made when the pane is opened: the 3D view fetches the game's files the first time.
+- **A compare is one timeline with two clocks.** [`src/analysis/align.ts`](src/analysis/align.ts) finds the points
+  both kills reached and keeps the longest run that goes forward in both; between them, time maps in straight lines,
+  both ways. [`src/timeline/warp.ts`](src/timeline/warp.ts) then draws any lane on another clock: it hands the lane a
+  view whose `x()` is A's place for each of B's ticks, so every lane kind works stretched without knowing it.
 - **It reads public fights straight from outside.wiki's relay.** That needs no backend of its own. The demo fights
   also ship with the site, so they still open when the relay doesn't have them for everyone (it keeps a fight 30 days
   unless it's kept, and a private one only for its own player).
@@ -126,16 +149,17 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
 ```
 src/
   recording/   the format's lines, the Fight model and its builder, the streaming parse, the worker
-  analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), study (all of it, once)
-  timeline/    the store, the lane kinds, the Timeline component, keys, a virtual list
+  analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), phases (a boss's
+               lines), align (two kills lined up), study (all of it, once)
+  timeline/    the store, the lane kinds, a lane on another clock, the Timeline component, keys, a virtual list
   replay/      the bridge to outside.wiki's 3D replay, and its pane
-  views/       the front page, the study, the fight's lanes
+  views/       the front page, the study, the compare (its picker and map), the fights' lanes
   data/        Blert's attack definitions, trimmed
 ```
 
 ## Tests
 
-`npm test` runs 71 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 81 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -147,6 +171,14 @@ src/
   and Mad Angel with an elder maul special and then 24 soulreaper axe hits without a tick lost. They also check that
   the lanes, the totals and the log agree.
 - **Kill times:** checked against the game's own lines, including the Fractured Archive's two attempts.
+- **Comparing:**
+  - Nex's nine phases read from both kills, and none guessed for a boss whose lines aren't known;
+  - the quick kill lined up on the slow one: its anchors, each phase's ticks in each kill, the stretches adding up to
+    the 141 ticks between 0:58.80 and 2:23.40, and a tick mapped there and back being itself;
+  - an anchor out of order dropped rather than folding time;
+  - a lane drawn on another clock;
+  - the compare view's verdict, split table and B's tick following the playhead; the picker; and the app opening a
+    compare from its address and swapping A and B without reading either fight again.
 - **The timeline:** the store's zoom, pan, clamp and playback, and the address round trip. It also proves that 300
   moves of the playhead and pointer cause no React render and no lane redraw.
 - **The 3D view's bridge,** against a stand-in frame on a fake clock:

@@ -1,8 +1,13 @@
 import { TICK_ATTACK, TICK_COOLDOWN, TICK_LOST, TICK_NO_TARGET } from "../analysis/combat";
+import type { Alignment } from "../analysis/align";
 import type { Study } from "../analysis/study";
 import { clock } from "../analysis/times";
-import { ME, foeIndexAt } from "../recording/fight";
-import { COLORS, barLane, curveLane, markLane, rowsLane, spanLane, stateLane, type Lane, type Span } from "../timeline/lanes";
+import { ME, foeIndexAt, type Foe } from "../recording/fight";
+import { COLORS, barLane, curveLane, markLane, rowsLane, spanLane, stateLane, type Lane, type Row, type Span } from "../timeline/lanes";
+import { warpLane } from "../timeline/warp";
+
+/** A side's colour when two fights are compared: A the one being studied, B the one it's held against. */
+export const SIDE = { A: COLORS.lime, B: COLORS.sky } as const;
 
 const STYLE_COLOR = { melee: COLORS.red, ranged: COLORS.lime, magic: COLORS.sky, unknown: COLORS.dim } as const;
 
@@ -19,42 +24,108 @@ const OVERHEADS: Record<string, { label: string; color: string }> = {
 const PALETTE = [COLORS.pink, COLORS.amber, COLORS.violet, COLORS.sky, COLORS.teal, "#ff8a5c", "#7cf2c4", "#f0f"];
 export const animColor = (anim: number) => PALETTE[Math.abs(anim * 2654435761) % PALETTE.length];
 
+/** A foe's life as a row: its health bar's ratio, the last one seen held until the next (a bar hides when nothing's hit it lately). */
+export function foeRow(foe: Foe, color: string): Row {
+  const values = new Float32Array(foe.hp.length);
+  let last = NaN;
+  for (let i = 0; i < foe.hp.length; i++) {
+    if (!foe.seen[i]) last = NaN;
+    else if (!Number.isNaN(foe.hp[i])) last = foe.hp[i];
+    values[i] = last;
+  }
+  return { label: foe.name, from: foe.from, values, present: foe.seen, endAt: foe.diedAt, color };
+}
+
+/** The boss's phases as spans, the same colours in every fight. */
+export function phaseLane(s: Study): Lane | null {
+  if (!s.phases.length) return null;
+  return spanLane({
+    id: "phases",
+    label: "phases",
+    spans: s.phases.map((p, i) => ({ from: p.from, to: p.to, label: p.name, color: i % 2 ? COLORS.teal : COLORS.violet })),
+    describe: (t) => s.phases.find((p) => t >= p.from && t <= p.to + 1)?.name ?? null,
+  });
+}
+
+/** A raid's rooms or a run's waves as spans. */
+export function splitLane(s: Study): Lane | null {
+  if (!s.times.splits.length) return null;
+  return spanLane({
+    id: "splits",
+    label: "splits",
+    spans: s.times.splits.map((x, i) => ({
+      from: x.from,
+      to: x.to,
+      label: x.name + (x.time ? " " + x.time : ""),
+      color: i % 2 ? COLORS.teal : COLORS.violet,
+    })),
+  });
+}
+
+/** The lanes held side by side when two fights are compared, and what each pair is called. */
+const PAIRED: [id: string, label: string][] = [
+  ["attacks", "attacks"],
+  ["ticks", "lost ticks"],
+  ["dealt", "dealt"],
+  ["taken", "took"],
+  ["hp", "hitpoints"],
+];
+
+function bossLane(s: Study, side: "A" | "B"): Lane | null {
+  const boss = s.main;
+  if (!boss) return null;
+  return rowsLane({
+    id: side.toLowerCase() + "-boss",
+    label: `${side} ${boss.name.toLowerCase()}`,
+    rows: [foeRow(boss, SIDE[side])],
+    describe: (t) => {
+      const i = foeIndexAt(boss, t);
+      if (i < 0 || !boss.seen[i]) return null;
+      return `${side}: ${boss.name}${Number.isNaN(boss.hp[i]) ? "" : " " + Math.round(boss.hp[i] * 100) + "%"}`;
+    },
+  });
+}
+
+/**
+ * Two fights' lanes on A's clock, in pairs (A's, then B's read through the alignment): where the phases or rooms
+ * fell, each boss's health, then each player's attacks, lost ticks, damage and hitpoints.
+ */
+export function compareLanes(a: Study, b: Study, al: Alignment): Lane[] {
+  const warp = { toOwn: al.toB, toShown: al.toA };
+  const lanes: Lane[] = [];
+  const marks = al.by === "splits" ? splitLane(a) : (phaseLane(a) ?? splitLane(a));
+  if (marks) lanes.push(marks);
+  const bossA = bossLane(a, "A"),
+    bossB = bossLane(b, "B");
+  if (bossA) lanes.push(bossA);
+  if (bossB) lanes.push(warpLane(bossB, warp));
+  const la = fightLanes(a),
+    lb = fightLanes(b);
+  for (const [id, label] of PAIRED) {
+    const x = la.find((l) => l.id === id),
+      y = lb.find((l) => l.id === id);
+    if (x) lanes.push({ ...x, id: "a-" + id, label: "A " + label });
+    if (y) lanes.push(warpLane(y, warp, { id: "b-" + id, label: "B " + label }));
+  }
+  return lanes;
+}
+
 /** The fight's lanes, top to bottom: what the game did, what the player did, how they held up. */
 export function fightLanes(s: Study): Lane[] {
   const f = s.fight;
   const lanes: Lane[] = [];
 
-  if (s.times.splits.length) {
-    lanes.push(
-      spanLane({
-        id: "splits",
-        label: "splits",
-        spans: s.times.splits.map((x, i) => ({
-          from: x.from,
-          to: x.to,
-          label: x.name + (x.time ? " " + x.time : ""),
-          color: i % 2 ? COLORS.teal : COLORS.violet,
-        })),
-      }),
-    );
-  }
+  const splits = splitLane(s);
+  if (splits) lanes.push(splits);
+  const phases = phaseLane(s);
+  if (phases) lanes.push(phases);
 
   if (s.foes.length) {
     lanes.push(
       rowsLane({
         id: "foes",
         label: "foes",
-        rows: s.foes.map((foe) => {
-          // (a health bar hides when nothing's hit it lately: the last one seen holds until the next)
-          const values = new Float32Array(foe.hp.length);
-          let last = NaN;
-          for (let i = 0; i < foe.hp.length; i++) {
-            if (!foe.seen[i]) last = NaN;
-            else if (!Number.isNaN(foe.hp[i])) last = foe.hp[i];
-            values[i] = last;
-          }
-          return { label: foe.name, from: foe.from, values, present: foe.seen, endAt: foe.diedAt, color: foe === s.main ? COLORS.pink : "#c77dff" };
-        }),
+        rows: s.foes.map((foe) => foeRow(foe, foe === s.main ? COLORS.pink : "#c77dff")),
         describe: (t) => {
           const here = s.foes
             .map((foe) => {

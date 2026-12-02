@@ -1,11 +1,18 @@
 /**
- * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &t= the tick, &z= the
- * stretch in view ("80-160"), &3d=1 with the 3D view open. Without f it's the front page; ?p=<channel> lists a page's
- * fights.
+ * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &vs=<channel>/<id> holds
+ * another against it, &t= the tick, &z= the stretch in view ("80-160"), &3d=1 with the 3D view open. Without f it's
+ * the front page; ?p=<channel> lists a page's fights.
  */
+export interface FightRef {
+  channel: string;
+  id: string;
+}
+
 export interface Route {
   /** the fight open, as channel and id */
-  fight: { channel: string; id: string } | null;
+  fight: FightRef | null;
+  /** the fight it's compared with */
+  vs: FightRef | null;
   /** a page whose fights are listed */
   page: string | null;
   t: number | null;
@@ -14,14 +21,29 @@ export interface Route {
   three: boolean;
 }
 
+const REF = /^([\w.-]+)\/([\w-]+)$/;
+const refOf = (v: string | null): FightRef | null => {
+  const m = v ? REF.exec(v) : null;
+  return m ? { channel: m[1], id: m[2] } : null;
+};
+const sameRef = (a: FightRef | null, b: FightRef | null) => !!a && !!b && a.channel === b.channel && a.id === b.id;
+
+/**
+ * A fight named any way a person might paste one: its outside.wiki address, a Debrief link (its f), or channel/id.
+ */
+export function fightRef(text: string): FightRef | null {
+  const s = text.trim();
+  const wiki = /outside\.wiki\/([\w.-]+)\/fight\/([\w-]+)/.exec(s);
+  if (wiki) return { channel: wiki[1], id: wiki[2] };
+  const f = /[?&]f=([\w.-]+)(?:\/|%2F)([\w-]+)/i.exec(s);
+  if (f) return { channel: f[1], id: f[2] };
+  return refOf(s);
+}
+
 export function readRoute(search: string): Route {
   const q = new URLSearchParams(search);
-  const f = q.get("f");
-  let fight: Route["fight"] = null;
-  if (f && /^[\w.-]+\/[\w-]+$/.test(f)) {
-    const [channel, id] = f.split("/");
-    fight = { channel, id };
-  }
+  const fight = refOf(q.get("f"));
+  const vs = fight ? refOf(q.get("vs")) : null;
   const t = q.get("t");
   const z = q.get("z");
   let zoom: Route["zoom"] = null;
@@ -32,10 +54,11 @@ export function readRoute(search: string): Route {
   const page = q.get("p");
   return {
     fight,
+    vs: sameRef(fight, vs) ? null : vs,
     page: page && /^[\w.-]+$/.test(page) ? page : null,
     t: t && /^\d+$/.test(t) ? Number(t) : null,
     zoom,
-    three: !!fight && q.get("3d") === "1",
+    three: !!fight && !vs && q.get("3d") === "1",
   };
 }
 
@@ -43,9 +66,10 @@ export function writeRoute(r: Route): string {
   const q = new URLSearchParams();
   if (r.fight) q.set("f", `${r.fight.channel}/${r.fight.id}`);
   else if (r.page) q.set("p", r.page);
+  if (r.fight && r.vs) q.set("vs", `${r.vs.channel}/${r.vs.id}`);
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
-  if (r.fight && r.three) q.set("3d", "1");
+  if (r.fight && !r.vs && r.three) q.set("3d", "1");
   const s = q.toString().replace(/%2F/g, "/");
   return s ? "?" + s : "";
 }

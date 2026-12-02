@@ -1,4 +1,5 @@
 import { ME, A_PLAYER, type Fight, type Foe } from "../recording/fight";
+import { findPhases, type Phase } from "./phases";
 import { attackCounts, findAttacks, type Attack } from "./attacks";
 import { damage, foesOfNote, lostTicks, mainFoe, type Damage, type LostTicks } from "./combat";
 import { clean, fromChats, mainKill, type Kill, type Times } from "./times";
@@ -39,6 +40,10 @@ export interface Study {
   log: LogRow[];
   /** the fight's length in ticks: to the kill's line, else to the main foe's death, else the recording's end */
   length: number;
+  /** where the game's own timer began: the kill line's tick less its time (a tick before the recording, at times), or null */
+  start: number | null;
+  /** the boss's phases, from its own lines (only bosses whose lines are known) */
+  phases: Phase[];
 }
 
 export function study(fight: Fight): Study {
@@ -50,8 +55,10 @@ export function study(fight: Fight): Study {
   const main = mainFoe(fight, dmg, kill?.boss ?? null);
   const foes = foesOfNote(fight, dmg);
   const length = kill ? kill.t : main?.diedAt ?? fight.ticks - 1;
+  const name = kill?.boss || fight.header.label || main?.name || "a fight";
+  const start = kill ? kill.t - Math.round(kill.sec / 0.6) : null;
   return {
-    name: kill?.boss || fight.header.label || main?.name || "a fight",
+    name,
     fight,
     times,
     kill,
@@ -63,6 +70,8 @@ export function study(fight: Fight): Study {
     foes,
     log: buildLog(fight, attacks, times, main),
     length,
+    start,
+    phases: findPhases(fight, main, name, start, length),
   };
 }
 

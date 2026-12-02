@@ -143,3 +143,30 @@ table.fights { border-collapse: collapse; width: 100%; font-variant-numeric: tab
 .replay-close { margin-left: auto; }
 .replay-stage { position: relative; height: min(56vh, 620px); min-height: 280px; background: #000; border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; }
 .replay-stage iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+/* compare: two kills, A on its own clock and B read through it */
+.side { display: inline-block; min-width: 1.4em; text-align: center; color: #000; border-radius: 3px; padding: 0 4px; margin-right: 6px; font-size: 14px; line-height: 1.35; }
+.side-a { background: var(--lime); }
+.side-b { background: var(--sky); }
+.demo-compare .demo-title .side { margin-right: 4px; }
+.compare-head .sides { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.compare-head .side-name { color: var(--lime); }
+.verdict { margin: 10px 0 0; font-size: 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
+.verdict .dim { font-size: 15px; }
+.compare-actions { margin-left: auto; display: inline-flex; gap: 6px; font-size: 16px; }
+.compare-mid { display: grid; grid-template-columns: 1fr minmax(240px, 340px); gap: 14px; align-items: start; }
+.compare-bottom { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.split-table { border-collapse: collapse; width: 100%; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.split-table th, .split-table td { padding: 2px 10px 2px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); text-align: left; font-weight: normal; white-space: nowrap; }
+.split-table thead th { color: var(--dim); font-size: 14px; }
+.split-table .num { text-align: right; }
+.split-table tr.now { background: rgba(185, 255, 0, 0.1); }
+.split-table tfoot th, .split-table tfoot td { border-bottom: 0; border-top: 1px solid var(--rule); }
+.ghost-map { display: block; width: 100%; aspect-ratio: 1; margin-top: 8px; background: #050505; border: 1px solid var(--rule); border-radius: 3px; }
+.compare-pick .fights { max-width: 560px; }
+.compare-paste { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+.compare-paste input { background: #000; border: 1px solid var(--rule); border-radius: 3px; padding: 2px 8px; min-width: min(420px, 70vw); }
+.compare-paste input:focus { outline: none; border-color: var(--teal); }
+@media (max-width: 760px) {
+  .compare-mid { grid-template-columns: 1fr; }
+}
