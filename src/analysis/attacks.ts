@@ -21,6 +21,9 @@ for (const d of DEFS) {
   for (const w of d.weaponIds) if (w >= 0) (BY_WEAPON.get(w) ?? BY_WEAPON.set(w, []).get(w)!).push(d);
 }
 
+/** The animations Blert calls continuous (the blowpipes'): their frames starting over is always a new attack. */
+const CONTINUOUS = new Set(DEFS.filter((d) => d.continuousAnimation).flatMap((d) => d.animationIds));
+
 /** Every animation Blert's table knows as an attack. */
 export const isAttackAnimation = (anim: number): boolean => BY_ANIM.has(anim);
 
@@ -51,23 +54,30 @@ const UNKNOWN = /^UNKNOWN/;
 const STYLE: Record<AttackDef["category"], Style> = { MELEE: "melee", RANGED: "ranged", MAGIC: "magic" };
 
 /**
- * The player's attacks: each start of an attack animation, from the recording's `anim` lines and from the animation
- * frame starting over in the per-tick snapshots (a weapon that repeats its animation, like the blowpipe, writes no new
- * `anim` line), one per tick. Each is named from Blert's table by the worn weapon and the animation together.
+ * The player's attacks: each start of an attack animation, from the recording's `anim` lines and from the per-tick
+ * snapshots (an animation that starts again before it has ended, a blowpipe's or darts', writes no new `anim` line:
+ * only its frames start over), one per tick. Each is named from Blert's table by the worn weapon and the animation together.
  */
 export function findAttacks(f: Fight): Attack[] {
-  const starts = new Map<number, number>();
-  for (const a of f.anims) if (a.who === ME && BY_ANIM.has(a.anim)) starts.set(a.t, a.anim);
+  // (each start: its tick, its animation, and whether it was only the frames starting over, with no anim line)
+  const starts = new Map<number, { anim: number; reset: boolean }>();
+  for (const a of f.anims) if (a.who === ME && BY_ANIM.has(a.anim)) starts.set(a.t, { anim: a.anim, reset: false });
   const { anim, animFrame } = f.me;
   for (let t = 0; t < f.ticks; t++) {
     const a = anim[t];
-    if (a < 0 || !BY_ANIM.has(a) || animFrame[t] < 0) continue;
-    const fresh = t === 0 ? animFrame[t] <= 1 : anim[t - 1] !== a || animFrame[t] < animFrame[t - 1];
-    if (fresh && !starts.has(t) && !starts.has(t - 1)) starts.set(t, a);
+    if (a < 0 || !BY_ANIM.has(a) || animFrame[t] < 0 || starts.has(t) || starts.has(t - 1)) continue;
+    const fresh = t === 0 ? animFrame[t] <= 1 : anim[t - 1] !== a;
+    const reset = t > 0 && anim[t - 1] === a && animFrame[t] < animFrame[t - 1];
+    if (fresh || reset) starts.set(t, { anim: a, reset: !fresh });
   }
   const out: Attack[] = [];
   for (const t of [...starts.keys()].sort((x, y) => x - y)) {
-    const an = starts.get(t)!;
+    const { anim: an, reset } = starts.get(t)!;
+    // Frames starting over with no anim line: a weapon fast enough to attack again while its animation still plays
+    // (a blowpipe, darts) writes none, so that's a new attack once the last one's cooldown has passed (less the
+    // recorder's tick of slack). Sooner, it's the animation looping, unless Blert calls it continuous.
+    const last = out[out.length - 1];
+    if (reset && last && !CONTINUOUS.has(an) && t - last.t < last.cooldown - 1) continue;
     const weapon = weaponAt(f, t);
     const specUsed = t > 0 && f.me.spec[Math.min(f.ticks - 1, t + 1)] < f.me.spec[t - 1];
     const byAnim = BY_ANIM.get(an) ?? [];

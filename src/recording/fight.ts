@@ -1,4 +1,4 @@
-import { HEAL_TYPES, HP_TYPES, READ_KINDS, type Line, type MeSnap, type Ref } from "./lines";
+import { BAR_TYPES, HEAL_TYPES, HP_TYPES, READ_KINDS, type Line, type MeSnap, type Ref } from "./lines";
 
 /**
  * A recording read into what Debrief studies: the player's own state as columns, one value a tick (typed arrays, so a
@@ -69,6 +69,8 @@ export interface Hit {
   heal: boolean;
   /** it took hitpoints (HP_TYPES): the only hits counted as damage */
   hp: boolean;
+  /** it was to a shield or another bar (BAR_TYPES), counted on its own */
+  bar: boolean;
 }
 
 export interface Anim {
@@ -246,7 +248,7 @@ export class FightBuilder {
         break;
       }
       case "hit":
-        this.hits.push({ t, on: who(o.who), amount: o.amount | 0, type: o.type, mine: !!o.mine, heal: HEAL_TYPES.has(o.type), hp: HP_TYPES.has(o.type) });
+        this.hits.push({ t, on: who(o.who), amount: o.amount | 0, type: o.type, mine: !!o.mine, heal: HEAL_TYPES.has(o.type), hp: HP_TYPES.has(o.type), bar: BAR_TYPES.has(o.type) });
         break;
       case "chat":
         this.chats.push({ t, type: o.type || "", text: o.text || "" });

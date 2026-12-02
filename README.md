@@ -48,11 +48,15 @@ link.
 
 ## What the numbers mean (and don't)
 
-- **An attack** is the start of an attack animation: either an `anim` line from the recorder, or the animation's frame
-  starting over in the per-tick snapshots (a weapon that repeats its animation writes no new line). It is named from
-  [Blert](https://blert.io)'s attack table by the worn weapon *and* the animation. When only one of the two matches,
-  the attack is marked `(?)`. When only the animation is known, it takes Blert's own "unknown" entry, which has no
-  cooldown, so no tick is counted lost on a guess.
+- **An attack** is the start of an attack animation. It comes either from an `anim` line written by the recorder, or
+  from the per-tick snapshots:
+  - A weapon fast enough to attack again while its animation still plays (a blowpipe, darts) writes no new line. Only
+    the animation's frames start over, and that counts as an attack once the weapon could attack again.
+  - Sooner than that, it's the animation looping.
+
+  Each attack is named from [Blert](https://blert.io)'s attack table by the worn weapon *and* the animation. When only
+  one of the two matches, the attack is marked `(?)`. When only the animation is known, it takes Blert's own "unknown"
+  entry, which has no cooldown, so no tick is counted lost on a guess.
 - **A lost tick** is one where all of these hold:
   - your weapon was ready (its cooldown had passed);
   - you were alive;
@@ -60,9 +64,15 @@ link.
   - no attack began.
 
   Counting stops at a split's edge or a death. A ready tick with nothing to hit is told apart and not counted.
-- **Damage** is what the hitsplats say, and only the kinds that take hitpoints. A shield's cyan hitsplats and drains
-  are left out (a cyan max hit can read 7610). In a crowd the game shows only a few hitsplats at once, so damage is a
-  floor, not a total.
+
+  The recorder sees an attack when the game client does, now and then a tick late or early. A 5-tick staff's casts
+  can be stamped 6 and then 4 ticks apart. So when an attack comes exactly one tick sooner than the last one's cooldown
+  allows, one lost tick beside it isn't counted. Some bosses let an attack skip its cooldown altogether (the Maggot
+  King's punishes); Debrief takes the game at its word there.
+- **Damage** is what the hitsplats say, and only the kinds that take hitpoints count as damage. Drains don't count.
+  A shield's cyan hitsplats (most of the Nightmare's fight) are counted on their own, as damage to a shield: their
+  numbers aren't health, and a cyan max hit can read 7610. In a crowd the game shows only a few hitsplats at once, so
+  damage is a floor, not a total.
 
 ## How it's built
 
@@ -105,11 +115,14 @@ src/
 
 ## Tests
 
-`npm test` runs 54 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 57 tests in jsdom with Vitest and Testing Library:
 
-- **The rules:** small recordings written by hand pin down every rule above. Examples: an attack found from the pose
-  alone; a special found from the bar dropping; lost ticks stopping at a death or a split's edge; a shield hit kept
-  out of damage.
+- **The rules:** small recordings written by hand pin down every rule above. Examples:
+  - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
+    doesn't;
+  - a special found from the special bar dropping;
+  - a one-tick timing slip excused, and a punish's skipped cooldown not;
+  - a shield hit counted apart from hitpoints.
 - **Real fights:** sburb's own recorded fights check the numbers, such as Nex in 0:58.80 with 12 twisted bow shots,
   and Mad Angel with an elder maul special and then 24 soulreaper axe hits without a tick lost. They also check that
   the lanes, the totals and the log agree.
@@ -122,6 +135,14 @@ src/
   - the app falling back to the site's own copy of a fight the relay has let go.
 
 CI runs the typecheck, the tests and the build on every push.
+
+The rules were also checked by hand against all 246 public fights on the relay, kept out of this repository: 22 kinds
+of fight across 16 pages, Nex to the Chambers of Xeric. Every one reads, and every kill time the relay had worked out
+matches. What looked wrong became one of the rules above, with a test:
+- a shield's 7610 counted as a hit;
+- a staff's animation looping, counted as an attack;
+- the recorder's one-tick slips;
+- the Nightmare never named as the fight's foe.
 
 ## Running it
 

@@ -204,5 +204,11 @@ export const HEAL_TYPES = new Set([6]);
  */
 export const HP_TYPES = new Set([12, 13, 16, 17, 43, 5, 65, 67, 74]);
 
+/**
+ * The coloured hitsplats and poise: damage to a bar that isn't hitpoints (a shield's cyan, like the Nightmare's, which
+ * is most of the fight there). Counted on their own, never as hitpoints: their numbers run to thousands.
+ */
+export const BAR_TYPES = new Set([18, 19, 20, 21, 22, 23, 24, 25, 44, 45, 46, 47, 53, 54, 55]);
+
 /** The worn container's weapon slot (EquipmentInventorySlot.WEAPON). */
 export const WEAPON_SLOT = 3;

@@ -10,6 +10,8 @@ import { fixture } from "./fixtures";
 
 const BOW = 20997;
 const MAUL = 21003;
+const BLOWPIPE = 12926;
+const DART = 807;
 const NEX = { k: "npc", i: 7, id: 11278 };
 
 interface Opts {
@@ -22,11 +24,16 @@ interface Opts {
   nexDiesAt?: number;
   meDiesAt?: number;
   ticks?: number;
+  /** what the recording calls the fight */
+  label?: string;
+  /** more lines, as they are */
+  extra?: object[];
 }
 
-function lines({ anims = {}, pose = () => [-1, -1], spec = () => 1000, weapon = BOW, nexDiesAt, meDiesAt, ticks = 21 }: Opts) {
+function lines({ anims = {}, pose = () => [-1, -1], spec = () => 1000, weapon = BOW, nexDiesAt, meDiesAt, ticks = 21, label = "Nex", extra = [] }: Opts) {
   const out: object[] = [
-    { t: 0, c: 0, e: "header", format: 6, label: "Nex", player: "sburb", startedMs: 1764547200000 },
+    { t: 0, c: 0, e: "header", format: 6, label, player: "sburb", startedMs: 1764547200000 },
+    ...extra,
     { t: 0, c: 0, e: "itemdef", id: BOW, name: "Twisted bow" },
     { t: 0, c: 0, e: "itemdef", id: MAUL, name: "Elder maul" },
     { t: 0, c: 0, e: "npcdef", def: { id: 11278, name: "Nex" } },
@@ -101,9 +108,19 @@ describe("attacks", () => {
   });
 
   it("finds an attack from the pose when the anim line is missing", () => {
-    // the bow's animation from tick 2, its frames counting up, starting over at 10
-    const f = build({ pose: (t) => (t < 2 ? [-1, -1] : [426, t < 10 ? t - 2 : t - 10]) });
-    expect(findAttacks(f).map((a) => a.t)).toEqual([2, 10]);
+    const f = build({ pose: (t) => (t < 2 ? [-1, -1] : [426, t - 2]) });
+    expect(findAttacks(f).map((a) => a.t)).toEqual([2]);
+  });
+
+  it("counts an animation's frames starting over as an attack once the weapon is ready, and sooner as it looping", () => {
+    // a blowpipe and darts: their animations start over every 2 ticks (their speed) with no anim line
+    const pipe = build({ weapon: BLOWPIPE, pose: (t) => (t < 2 ? [-1, -1] : [5061, (t - 2) % 2]) });
+    expect(findAttacks(pipe).map((a) => a.t)).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18, 20]);
+    const darts = build({ weapon: DART, pose: (t) => (t < 2 || t > 8 ? [-1, -1] : [7554, ((t - 2) % 2) * 6]) });
+    expect(findAttacks(darts).map((a) => a.t)).toEqual([2, 4, 6, 8]);
+    // the bow's animation (5 ticks) wrapping round 3 ticks in and ending: one shot, then the next on 10
+    const bow = build({ anims: { 2: 426, 10: 426 }, pose: (t) => (t >= 2 && t < 7 ? [426, ((t - 2) % 3) * 8] : t >= 10 ? [426, 0] : [-1, -1]) });
+    expect(findAttacks(bow).map((a) => a.t)).toEqual([2, 10]);
   });
 
   it("doesn't count an attack twice when its anim line and its pose agree", () => {
@@ -145,6 +162,21 @@ describe("lost ticks", () => {
     expect(lostTicks(f, findAttacks(f), [split]).lost).toBe(1);
   });
 
+  it("puts a lost tick down to the recorder's timing when the next attack came that much too soon", () => {
+    // stamped late: 2, 8 (+6: tick 7 looks lost), 12 (+4: one too soon). The shot on 8 was really on 7.
+    const late = build({ anims: { 2: 426, 8: 426, 12: 426 }, nexDiesAt: 14 });
+    expect(lostTicks(late, findAttacks(late), []).lost).toBe(0);
+    // stamped early: 2, 6 (+4: one too soon), 12 (+6: tick 11 looks lost). The shot on 6 was really on 7.
+    const early = build({ anims: { 2: 426, 6: 426, 12: 426 }, nexDiesAt: 14 });
+    expect(lostTicks(early, findAttacks(early), []).lost).toBe(0);
+    // a real gap stays lost: 2, 10 (+8), 14 (+4) explains one of the three
+    const gap = build({ anims: { 2: 426, 10: 426, 14: 426 }, nexDiesAt: 16 });
+    expect(lostTicks(gap, findAttacks(gap), []).lost).toBe(2);
+    // and an attack two or more ticks early is the game's doing (a punish with no delay): it explains nothing
+    const punish = build({ anims: { 2: 426, 10: 426, 12: 426 }, nexDiesAt: 14 });
+    expect(lostTicks(punish, findAttacks(punish), []).lost).toBe(3);
+  });
+
   it("stops when the player dies", () => {
     const f = build({ anims: { 2: 426 }, meDiesAt: 9 });
     expect(f.deaths.some((d) => d.who === ME)).toBe(true);
@@ -153,9 +185,24 @@ describe("lost ticks", () => {
 });
 
 describe("damage", () => {
-  it("counts only the hits that take hitpoints", () => {
+  it("counts the hits that take hitpoints as damage, and a shield's on their own", () => {
     const d = damage(build({}));
-    expect(d).toMatchObject({ dealtTotal: 30, hits: 1, maxHit: 30, takenTotal: 12 });
+    expect(d).toMatchObject({ dealtTotal: 30, hits: 1, maxHit: 30, takenTotal: 12, barTotal: 7610 });
+    expect(d.mineHitsOnFoe.get(7)).toBe(2);
+  });
+
+  it("finds the main foe by the kill line's name when the recording calls the fight something else", () => {
+    const f = build({
+      label: "Somewhere Else",
+      extra: [
+        { t: 15, c: 450, e: "chat", type: "GAMEMESSAGE", text: "Your Nex kill count is: 3." },
+        { t: 15, c: 450, e: "chat", type: "GAMEMESSAGE", text: "Fight duration: 0:09.00. Personal best: 0:08.40" },
+      ],
+    });
+    const s = study(f);
+    expect(s.name).toBe("Nex");
+    expect(s.main?.name).toBe("Nex");
+    expect(s.log.some((r) => r.kind === "dealt" && r.text === "7610 on Nex's shield")).toBe(true);
   });
 });
 

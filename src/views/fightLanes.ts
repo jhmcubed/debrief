@@ -113,6 +113,7 @@ export function fightLanes(s: Study): Lane[] {
   );
 
   lanes.push(barLane({ id: "dealt", label: "you dealt", values: s.damage.dealt, color: COLORS.lime }));
+  if (s.damage.barTotal) lanes.push(barLane({ id: "shield", label: "to a shield", values: s.damage.bar, color: COLORS.sky }));
   lanes.push(barLane({ id: "taken", label: "you took", values: s.damage.taken, color: COLORS.red }));
   lanes.push(curveLane({ id: "hp", label: "hitpoints", values: f.me.hp, max: f.me.hpMax, color: COLORS.red, fill: true }));
   lanes.push(curveLane({ id: "prayer", label: "prayer", values: f.me.pray, max: f.me.prayMax, color: COLORS.sky, fill: true, height: 24 }));

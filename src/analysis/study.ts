@@ -46,9 +46,9 @@ export function study(fight: Fight): Study {
   const attacks = findAttacks(fight);
   const lost = lostTicks(fight, attacks, times.splits);
   const dmg = damage(fight);
-  const main = mainFoe(fight, dmg);
-  const foes = foesOfNote(fight, dmg);
   const kill = mainKill(times);
+  const main = mainFoe(fight, dmg, kill?.boss ?? null);
+  const foes = foesOfNote(fight, dmg);
   const length = kill ? kill.t : main?.diedAt ?? fight.ticks - 1;
   return {
     name: kill?.boss || fight.header.label || main?.name || "a fight",
@@ -84,6 +84,7 @@ export function buildLog(f: Fight, attacks: Attack[], times: Times, main: Foe | 
   };
   for (const a of attacks) rows.push({ t: a.t, kind: "attack", text: a.name + (a.sure ? "" : " (?)") });
   for (const h of f.hits) {
+    if (h.bar && h.mine && h.on >= 0) rows.push({ t: h.t, kind: "dealt", text: `${h.amount} on ${nameOf(h.on)}'s shield` });
     if (!h.hp) continue;
     if (h.on === ME) rows.push({ t: h.t, kind: "taken", text: `took ${h.amount}` });
     else if (h.mine && h.on >= 0) rows.push({ t: h.t, kind: "dealt", text: `${h.amount} on ${nameOf(h.on)}` });

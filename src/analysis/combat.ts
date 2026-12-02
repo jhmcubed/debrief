@@ -20,7 +20,7 @@ export interface LostTicks {
  * Lost ticks: after an attack, once its cooldown has passed, each tick on which no new attack began, counted only
  * while the player was alive and their target was an NPC in sight with health left, and only up to a split's edge or
  * a death. Ticks with no such target are told apart (TICK_NO_TARGET), not counted: running between phases, a boss
- * underground, a wave not spawned yet. The idea is Blert's; the rules are written here plainly so nobody reads more
+ * underground, a wave not spawned yet. Lost ticks explained by the recorder's timing (below) aren't counted either. The idea is Blert's; the rules are written here plainly so nobody reads more
  * into the number than it says.
  */
 export function lostTicks(f: Fight, attacks: Attack[], splits: Split[]): LostTicks {
@@ -49,6 +49,20 @@ export function lostTicks(f: Fight, attacks: Attack[], splits: Split[]): LostTic
         noTarget++;
       }
     }
+  }
+  // The recorder sees an attack when its client does, now and then a tick late or early: a 5-tick staff's casts
+  // stamped 6 and then 4 ticks apart. An attack that came exactly one tick sooner than the last one's cooldown allows
+  // is that, so one lost tick beside it is put down to the timing and not counted: just before the last attack (it was
+  // stamped late), else just after this one was ready again (it was stamped early). Sooner than that is the game, not
+  // the timing (the Maggot King's punishes come with no delay at all), and explains nothing.
+  for (let i = 1; i < attacks.length; i++) {
+    const prev = attacks[i - 1],
+      a = attacks[i];
+    if (prev.cooldown - (a.t - prev.t) !== 1) continue;
+    const before = prev.t - 1,
+      after = a.t + a.cooldown;
+    if (before >= 0 && state[before] === TICK_LOST) ((state[before] = TICK_COOLDOWN), lost--);
+    else if (after < state.length && state[after] === TICK_LOST) ((state[after] = TICK_COOLDOWN), lost--);
   }
   return { state, lost, noTarget };
 }
@@ -80,6 +94,11 @@ export interface Damage {
   onFoe: Map<number, number>;
   /** the player's own on each foe */
   mineOnFoe: Map<number, number>;
+  /** the player's damage to a shield or another bar (BAR_TYPES), per tick and in all: not hitpoints */
+  bar: Float32Array;
+  barTotal: number;
+  /** how many of the player's hits (hitpoints or a bar's) landed on each foe */
+  mineHitsOnFoe: Map<number, number>;
 }
 
 export function damage(f: Fight): Damage {
@@ -87,13 +106,22 @@ export function damage(f: Fight): Damage {
   const taken = new Float32Array(f.ticks);
   const onFoe = new Map<number, number>();
   const mineOnFoe = new Map<number, number>();
+  const bar = new Float32Array(f.ticks);
+  const mineHitsOnFoe = new Map<number, number>();
+  let barTotal = 0;
   let dealtTotal = 0,
     takenTotal = 0,
     hits = 0,
     zeros = 0,
     maxHit = 0;
   for (const h of f.hits) {
-    if (!h.hp || h.t >= f.ticks) continue;
+    if (h.t >= f.ticks) continue;
+    if (h.mine && h.on >= 0 && (h.hp || h.bar)) mineHitsOnFoe.set(h.on, (mineHitsOnFoe.get(h.on) || 0) + 1);
+    if (h.bar && h.mine && h.on >= 0) {
+      bar[h.t] += h.amount;
+      barTotal += h.amount;
+    }
+    if (!h.hp) continue;
     if (h.on === ME) {
       taken[h.t] += h.amount;
       takenTotal += h.amount;
@@ -109,25 +137,26 @@ export function damage(f: Fight): Damage {
       }
     }
   }
-  return { dealt, taken, dealtTotal, takenTotal, hits, zeros, maxHit, onFoe, mineOnFoe };
+  return { dealt, taken, dealtTotal, takenTotal, hits, zeros, maxHit, onFoe, mineOnFoe, bar, barTotal, mineHitsOnFoe };
 }
 
 /**
- * The fight's main foe: the one named as the recording is (its label), else the one the player dealt the most to,
- * else the one that took the most from anyone.
+ * The fight's main foe: the one named as its kill line or the recording names the fight, else the one the player hit
+ * the most (hitpoints or a shield), else the one that took the most from anyone.
  */
-export function mainFoe(f: Fight, d: Damage): Foe | null {
+export function mainFoe(f: Fight, d: Damage, killBoss: string | null = null): Foe | null {
   if (!f.foes.length) return null;
-  const label = f.header.label.toLowerCase().replace(/^the /, "");
-  const named = f.foes.filter((x) => label && x.name.toLowerCase().replace(/^the /, "") === label);
-  const score = (x: Foe) => (d.mineOnFoe.get(x.index) || 0) * 1e6 + (d.onFoe.get(x.index) || 0);
+  const plain = (s: string) => s.toLowerCase().replace(/^the /, "");
+  const names = new Set([killBoss, f.header.label].filter((s): s is string => !!s).map(plain));
+  const named = f.foes.filter((x) => names.has(plain(x.name)));
+  const score = (x: Foe) => (d.mineHitsOnFoe.get(x.index) || 0) * 1e6 + (d.onFoe.get(x.index) || 0);
   const pool = named.length ? named : f.foes;
   return [...pool].sort((a, b) => score(b) - score(a))[0];
 }
 
 /** The foes worth a row on the timeline: those that took damage or attacked the player, the most hit first. */
 export function foesOfNote(f: Fight, d: Damage, most = 8): Foe[] {
-  const score = (x: Foe) => (d.onFoe.get(x.index) || 0) + (d.mineOnFoe.get(x.index) || 0) * 10;
+  const score = (x: Foe) => (d.onFoe.get(x.index) || 0) + (d.mineOnFoe.get(x.index) || 0) * 10 + (d.mineHitsOnFoe.get(x.index) || 0);
   return [...f.foes]
     .filter((x) => score(x) > 0 || f.me.target.includes(x.index))
     .sort((a, b) => score(b) - score(a))

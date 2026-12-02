@@ -142,6 +142,7 @@ function Summary({ study, channel, id, tl, source, loadMs }: { study: StudyData;
             <span className="dim">
               {" "}
               in {d.hits} hits · max {d.maxHit}
+              {d.barTotal ? ` · ${d.barTotal} to a shield` : ""}
             </span>
           </dd>
         </div>
