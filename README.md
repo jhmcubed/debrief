@@ -7,10 +7,10 @@ attack from the weapon and its animation, finds the ticks when your weapon was r
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
 link.
 
-**[debrief.pages.dev](https://debrief.pages.dev)**. Try it on
-[a quick Nex kill](https://debrief.pages.dev/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
-[a slow one](https://debrief.pages.dev/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180) or
-[a 28-minute, three-player raid](https://debrief.pages.dev/?f=sburb/UV0R_qgP1joM_F9P72cpAw).
+**[debrief-3i2.pages.dev](https://debrief-3i2.pages.dev)**. Try it on
+[a quick Nex kill](https://debrief-3i2.pages.dev/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
+[a slow one](https://debrief-3i2.pages.dev/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180) or
+[a 28-minute, three-player raid](https://debrief-3i2.pages.dev/?f=sburb/UV0R_qgP1joM_F9P72cpAw).
 
 ![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
 
