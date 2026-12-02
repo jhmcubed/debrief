@@ -56,7 +56,8 @@ everyone's times, your trend, where you stood and how long each phase took, kill
   - **Their kills read together,** one recording after another:
     - where they stood over all of them, as a heatmap around where the boss was first seen;
     - how long each phase took in every kill (a dot a kill, the median a bar);
-    - for one phase, what the boss did from the moment it began, kill by kill.
+    - for one phase, what the boss did from the moment it began, kill by kill. Each phase's own commonest moves are in
+      colour, and an animation keeps its colour in every phase it leads.
 - **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, with `&vs=<page>/<fight>` for a
   compare, and `?b=<boss>&p=<page>` for a boss (`?b=` alone lists every one), so any view is a link. Another link
   opens the same tick on outside.wiki itself.
@@ -183,7 +184,7 @@ src/
 
 ## Tests
 
-`npm test` runs 90 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 91 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -206,6 +207,7 @@ src/
 - **One boss, many kills,** against made-up pages (other players' fights never go into this repository):
   - the board's merging of every page's times, which fights are still up, and each page's quickest;
   - the trend's quickest so far and the game's PB;
+  - each stretch's own commonest animations coloured, each keeping its colour, and the key naming only what's drawn;
   - sburb's two Nex kills read together: each phase's length matching its kill, the boss's animations inside their
     phase, and the heatmap's ticks adding up;
   - the boss view's board, picking two into a compare, reading a page's kills, and the list of every boss.

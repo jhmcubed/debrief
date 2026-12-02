@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import App from "../src/App";
-import { across, board, bossKey, bosses, segments, trend } from "../src/analysis/many";
+import { across, animColors, board, bossKey, bosses, leaders, segments, trend, type SegmentAcross } from "../src/analysis/many";
 import { study } from "../src/analysis/study";
 import type { FightMeta, PageData, TimeEntry } from "../src/relay";
 import { Boss } from "../src/views/Boss";
@@ -116,6 +116,25 @@ describe("one boss across many kills", () => {
     expect(a.heat.max).toBeGreaterThan(1);
   });
 
+  it("colours each stretch's own leading animations, each keeping its colour wherever it leads", () => {
+    // (made-up stretches: each kill a list of animation numbers)
+    const seg = (name: string, ...kills: number[][]): SegmentAcross => ({ name, kills: kills.map((k, i) => ({ i, ticks: 50, anims: k.map((anim, dt) => ({ dt, anim })) })) });
+    const segs = [
+      seg("a", [1, 1, 1, 2, 9], [1, 1, 2, 2]),
+      seg("b", [2, 2, 3, 3], [2, 2, 3, 3]),
+      seg("c", [4, 4, 4, 5, 1, 6], [4, 4, 4, 5, 5, 1, 6]),
+    ];
+    const { overall, slot } = animColors(segs, 3);
+    // once is noise; a tie goes to the commoner overall (1 over 6)
+    expect(segs.map((g) => leaders(g, overall).map((l) => l.anim))).toEqual([[1, 2], [2, 3], [4, 5, 1]]);
+    expect(Object.fromEntries(slot)).toEqual({ 1: 0, 2: 1, 4: 1, 3: 0, 5: 2 });
+    // within a stretch its leaders never share a colour
+    for (const g of segs) {
+      const s = leaders(g, overall).map((l) => slot.get(l.anim));
+      expect(new Set(s).size).toBe(s.length);
+    }
+  });
+
   it("is one stretch when there are no phases or rooms to split it", async () => {
     const s = study(await fixture("madAngel"));
     expect(segments(s)).toEqual([{ name: "the fight", from: Math.max(0, s.start!), to: s.length }]);
@@ -175,8 +194,17 @@ describe("the boss view", () => {
     expect(await within(mine).findByText(/2 kills of Nex read\. The quickest: 0:58\.80/)).toBeInTheDocument();
     expect(within(mine).getByRole("img", { name: "where sburb stood, over 2 kills" })).toBeInTheDocument();
     expect(within(mine).getByRole("button", { name: "blood" })).toHaveAttribute("aria-pressed", "true");
+    // the key names only animations drawn in the stretch chosen (it once named the fight's commonest, absent in blood)
+    const keyed = (stretch: string) => {
+      const what = within(mine).getByRole("img", { name: `what Nex did in ${stretch}, in 2 kills` });
+      const named = [...what.previousElementSibling!.textContent!.matchAll(/animation (\d+)/g)].map((m) => m[1]);
+      const drawn = new Set([...what.querySelectorAll("title")].map((t) => /animation (\d+)/.exec(t.textContent!)?.[1]));
+      expect(named.length).toBeGreaterThan(0);
+      for (const a of named) expect(drawn).toContain(a);
+    };
+    keyed("blood");
     fireEvent.click(within(mine).getByRole("button", { name: "Zaros" }));
-    expect(within(mine).getByRole("img", { name: "what Nex did in Zaros, in 2 kills" })).toBeInTheDocument();
+    keyed("Zaros");
 
     // another page's
     fireEvent.click(within(mine).getByRole("button", { name: "Someone" }));

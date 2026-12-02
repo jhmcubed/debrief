@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Across, Heat, TrendPoint } from "../analysis/many";
+import { animColors, animCounts, leaders, type Across, type Heat, type TrendPoint } from "../analysis/many";
 import { COLORS } from "../timeline/lanes";
 
 /** "1:10" or "48.6": seconds as the game writes them, to a tenth under a minute. */
@@ -225,7 +225,8 @@ export function Heatmap({ heat, label }: { heat: Heat; label: string }) {
 
 // ---- the timings: each stretch, kill by kill
 
-/** The boss's three commonest animations get a colour each (checked for colour blindness on this surface); the rest grey. */
+/** A stretch's leading animations get a colour each (checked for colour blindness on this surface; many.ts's animColors
+ * keeps an animation's colour the same in every stretch it leads); the rest grey. */
 const ANIM_COLORS = ["#e8509e", "#c98a00", "#2f9fdb"];
 const OTHER = "rgba(255,255,255,0.45)";
 
@@ -247,19 +248,20 @@ export function Timings({ a, name }: { a: Across; name: string }) {
     return Math.max(...t) - Math.min(...t);
   };
   const [chosen, setChosen] = useState(() => segs.reduce((m, g) => (spread(g) > spread(m) ? g : m), segs[0]).name);
-  const colorOf = useMemo(() => {
-    const n = new Map<number, number>();
-    for (const g of segs) for (const k of g.kills) for (const an of k.anims) n.set(an.anim, (n.get(an.anim) ?? 0) + 1);
-    const top = [...n].sort((p, q) => q[1] - p[1]).slice(0, ANIM_COLORS.length);
-    const m = new Map(top.map(([anim], i) => [anim, ANIM_COLORS[i]]));
-    return { of: (anim: number) => m.get(anim) ?? OTHER, top };
-  }, [segs]);
+  const colors = useMemo(() => animColors(segs, ANIM_COLORS.length), [segs]);
   const median = (xs: number[]) => {
     const s = [...xs].sort((p, q) => p - q);
     return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
   };
   const g = segs.find((s) => s.name === chosen) ?? segs[0];
   const kills = [...g.kills].sort((p, q) => p.ticks - q.ticks);
+  // (this stretch's own leaders in their colours, everything else it did grey: the key is only what's drawn)
+  const colorOf = useMemo(() => {
+    const lead = leaders(g, colors.overall, ANIM_COLORS.length).filter((l) => colors.slot.has(l.anim));
+    const m = new Map(lead.map((l) => [l.anim, ANIM_COLORS[colors.slot.get(l.anim)!]]));
+    const rest = [...animCounts(g).keys()].some((anim) => !m.has(anim));
+    return { of: (anim: number) => m.get(anim) ?? OTHER, lead, rest };
+  }, [g, colors]);
   const KR = 9;
   return (
     <figure className="chart timings" ref={box}>
@@ -303,14 +305,17 @@ export function Timings({ a, name }: { a: Across; name: string }) {
       </div>
       <p className="note">
         what {name} did in <b className="lime">{g.name}</b>, from the moment it began, each kill a line (quickest first):{" "}
-        {colorOf.top.map(([anim, n], i) => (
+        {colorOf.lead.map(({ anim, n }) => (
           <span key={anim} className="anim-key">
-            <span className="swatch" style={{ background: ANIM_COLORS[i] }} /> animation {anim} <span className="dim">({n}×)</span>
+            <span className="swatch" style={{ background: colorOf.of(anim) }} /> animation {anim} <span className="dim">({n}×)</span>
           </span>
         ))}
-        <span className="anim-key">
-          <span className="swatch" style={{ background: OTHER }} /> the rest
-        </span>
+        {colorOf.rest ? (
+          <span className="anim-key">
+            <span className="swatch" style={{ background: OTHER }} /> {colorOf.lead.length ? "the rest" : "its animations"}
+          </span>
+        ) : null}
+        {!colorOf.lead.length && !colorOf.rest ? <span className="dim">no animations of {name}'s recorded in it</span> : null}
       </p>
       <svg width={TW} height={kills.length * KR + 18} viewBox={`0 0 ${TW} ${kills.length * KR + 18}`} role="img" aria-label={`what ${name} did in ${g.name}, in ${kills.length} kills`}>
         {kills.map((k, j) => {

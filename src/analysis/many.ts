@@ -242,3 +242,50 @@ export function across(read: { ref: FightRef; s: Study }[]): Across {
   }
   return { kills, heat: { lo, hi, ticks, max, kills: read.length }, segments: [...segs.values()] };
 }
+
+/** How often each of the boss's animations began in a stretch, over every kill. */
+export function animCounts(seg: SegmentAcross): Map<number, number> {
+  const n = new Map<number, number>();
+  for (const k of seg.kills) for (const an of k.anims) n.set(an.anim, (n.get(an.anim) ?? 0) + 1);
+  return n;
+}
+
+/**
+ * A stretch's leading animations: its commonest, up to `most`, each begun at least twice (once is noise). Ties go to
+ * the one commonest over every stretch, then the lower number, so the same kills always give the same leaders.
+ */
+export function leaders(seg: SegmentAcross, overall: Map<number, number>, most = 3): { anim: number; n: number }[] {
+  return [...animCounts(seg)]
+    .filter(([, n]) => n >= 2)
+    .sort((p, q) => q[1] - p[1] || (overall.get(q[0]) ?? 0) - (overall.get(p[0]) ?? 0) || p[0] - q[0])
+    .slice(0, most)
+    .map(([anim, n]) => ({ anim, n }));
+}
+
+/**
+ * A colour for each stretch's leading animations, so every stretch shows its own (the commonest over the whole fight
+ * would leave a stretch's own moves grey). An animation gets one colour, the same in every stretch it leads, and it
+ * differs from the colours of the animations it leads a stretch beside. The commonest overall choose first; one with
+ * no colour left goes without. Two animations may share a colour only if they never lead the same stretch, so within
+ * a stretch's view (where only its leaders are coloured) a colour is always one animation.
+ */
+export function animColors(segs: SegmentAcross[], slots: number): { overall: Map<number, number>; slot: Map<number, number> } {
+  const overall = new Map<number, number>();
+  for (const g of segs) for (const [anim, n] of animCounts(g)) overall.set(anim, (overall.get(anim) ?? 0) + n);
+  const beside = new Map<number, Set<number>>();
+  for (const g of segs) {
+    const lead = leaders(g, overall, slots).map((l) => l.anim);
+    for (const a of lead) for (const b of lead) if (a !== b) (beside.get(a) ?? beside.set(a, new Set()).get(a)!).add(b);
+    for (const a of lead) if (!beside.has(a)) beside.set(a, new Set());
+  }
+  const slot = new Map<number, number>();
+  for (const anim of [...beside.keys()].sort((p, q) => (overall.get(q) ?? 0) - (overall.get(p) ?? 0) || p - q)) {
+    const taken = new Set([...beside.get(anim)!].map((b) => slot.get(b)));
+    for (let s = 0; s < slots; s++)
+      if (!taken.has(s)) {
+        slot.set(anim, s);
+        break;
+      }
+  }
+  return { overall, slot };
+}
