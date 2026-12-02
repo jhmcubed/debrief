@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  Cloudflare Pages serves this for any path it doesn't have. Without it, Pages treats the site as a single-page app
+  and answers every unknown path with index.html, a 200: a script asked for mid-deploy then comes back as HTML, and a
+  browser keeps that under the script's name for hours. Debrief's views all live in the address's query (/?f=...),
+  so no path needs that fallback.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>not here · debrief</title>
+    <style>
+      html, body { margin: 0; background: #000; color: #fff; font: 16px/1.5 ui-monospace, monospace; }
+      main { max-width: 60ch; margin: 18vh auto; padding: 0 16px; }
+      h1 { font-weight: normal; font-size: 28px; margin: 0 0 8px; }
+      h1 span { color: #b9ff00; }
+      p { color: rgba(255, 255, 255, 0.62); }
+      a { color: #fff; text-underline-offset: 3px; }
+      a:hover { color: #0494aa; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>debrief <span>✼</span></h1>
+      <p>Nothing is at this address. Every fight, compare and boss opens from <a href="/">the front page</a>, with what it shows in the address after a <code>?</code>.</p>
+    </main>
+  </body>
+</html>
