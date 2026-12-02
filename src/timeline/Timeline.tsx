@@ -185,6 +185,18 @@ export function Timeline({ tl, lanes, format, title, label = "timeline" }: Timel
       return from + ((clientX - r.left) / Math.max(1, r.width)) * (to - from);
     };
     let drag: null | { kind: "seek" } | { kind: "select"; a: number } = null;
+    // where the pointer is while it's over the lanes: when the view moves under a still pointer (a key, playback
+    // keeping the playhead in view, a zoom), the readout follows the tick now under it, not the one it was over
+    let px: number | null = null;
+    let seen = tl.get();
+    const follow = tl.subscribe(() => {
+      const s = tl.get();
+      const moved = s.from !== seen.from || s.to !== seen.to;
+      seen = s;
+      if (!moved || px == null || s.hover == null) return;
+      const t = tAt(px);
+      if (t !== s.hover) tl.set({ hover: t });
+    });
     const down = (e: PointerEvent) => {
       el.setPointerCapture(e.pointerId);
       const t = tAt(e.clientX);
@@ -199,6 +211,7 @@ export function Timeline({ tl, lanes, format, title, label = "timeline" }: Timel
       }
     };
     const move = (e: PointerEvent) => {
+      px = e.clientX;
       const t = tAt(e.clientX);
       if (drag?.kind === "seek") tl.set({ t: Math.round(t), hover: t });
       else if (drag?.kind === "select") tl.set({ sel: [drag.a, Math.floor(t)], hover: t });
@@ -219,7 +232,9 @@ export function Timeline({ tl, lanes, format, title, label = "timeline" }: Timel
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
     };
     const leave = () => {
-      if (!drag) tl.set({ hover: null });
+      if (drag) return;
+      px = null;
+      tl.set({ hover: null });
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -239,6 +254,7 @@ export function Timeline({ tl, lanes, format, title, label = "timeline" }: Timel
     el.addEventListener("pointerleave", leave);
     el.addEventListener("wheel", wheel, { passive: false });
     return () => {
+      follow();
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);

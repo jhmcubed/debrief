@@ -178,6 +178,31 @@ describe("the timeline", () => {
     expect(commits).toBe(mounted);
   });
 
+  it("reads the tick under a still pointer when the view moves under it", () => {
+    const tl = createTimeline(500);
+    const lanes: Lane[] = [{ id: "a", label: "a lane", height: 20, draw: () => {}, describe: (t) => `at ${t}` }];
+    const { container } = render(<Timeline tl={tl} lanes={lanes} format={(t) => `tick ${t}`} />);
+    const overlay = container.querySelector<HTMLCanvasElement>(".tl-overlay")!;
+    overlay.getBoundingClientRect = () => ({ left: 0, top: 0, width: 500, height: 20, right: 500, bottom: 20, x: 0, y: 0, toJSON: () => ({}) });
+    const tip = container.querySelector<HTMLElement>(".tl-tip")!;
+
+    // the pointer at 100px over the whole fight: tick 100
+    fireEvent.pointerMove(overlay, { clientX: 100, clientY: 10 });
+    expect(tip).toHaveTextContent("tick 100");
+
+    // the view moves on (as the n key or playback moves it) and the pointer doesn't: the tick under it now
+    act(() => tl.set({ from: 200, to: 300 }));
+    expect(Math.floor(tl.get().hover!)).toBe(220);
+    expect(tip).toHaveTextContent("tick 220");
+    expect(tip).toHaveTextContent("a lane: at 220");
+
+    // gone once the pointer leaves, and a later move of the view doesn't bring it back
+    fireEvent.pointerLeave(overlay);
+    act(() => tl.set({ from: 0, to: 500 }));
+    expect(tl.get().hover).toBeNull();
+    expect(tip).not.toBeVisible();
+  });
+
   it("zooms with the wheel", () => {
     const tl = createTimeline(500);
     const { container } = render(<Timeline tl={tl} lanes={[]} format={String} />);

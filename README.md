@@ -17,7 +17,7 @@ everyone's times, your trend, where you stood and how long each phase took, kill
 [Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1) or
 [the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
 
-![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
+![Debrief on a slow Nex kill: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.gif)
 
 ## What it shows
 
@@ -75,6 +75,8 @@ everyone's times, your trend, where you stood and how long each phase took, kill
   | `3` | the 3D view (Escape inside it gives the keys back) |
   | `c` | compare with another kill |
   | `s` | swap A and B (in a compare) |
+
+![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
 
 ![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
 
@@ -134,8 +136,7 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
 - **Recordings stream through a Web Worker.** A recording is gzipped JSON Lines, a line per event, and a long raid
   runs to tens of megabytes unzipped. The worker unzips and reads it as it downloads. It skips the event kinds Debrief
   doesn't read before paying for `JSON.parse`, builds columns (`Int16Array`, `Uint32Array` prayer bitmasks and so on)
-  and hands their buffers back to the page without copying them. Reading and studying a fight takes 9–18 ms in Node
-  for sburb's fights (`npm run bench`).
+  and hands their buffers back to the page without copying them. [How fast that is](#how-fast) is below.
 - **The timeline knows nothing about RuneScape.** [`src/timeline`](src/timeline) is a store of the playhead, view,
   rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick states and rows.
   Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane redrawn. A test
@@ -182,9 +183,36 @@ src/
   data/        Blert's attack definitions, trimmed
 ```
 
+## How fast
+
+The goals were: the longest public fight (9,775 ticks) read in under 2 seconds, panning and zooming at 60 frames a
+second with ten lanes, and the first fight on screen within a second of its download. Measured with
+[`scripts/perf.mjs`](scripts/perf.mjs) in headless Edge on an Intel i9-14900K, against the production build (the read
+alone runs the dev server's modules), with each recording coming from the relay over a home connection. The ranges
+span two runs of each.
+
+| | sburb's quick Nex | sburb's raid | the longest public fight |
+|---|---|---|---|
+| ticks | 103 | 7,882 | 9,775 |
+| recording, gzipped | 0.27 MB | 3.4 MB | 5.8 MB |
+| read in the worker, from memory (median of 5) | 25–37 ms | 235–313 ms | 264–435 ms |
+| studied: every number on the page | under 1 ms | 4–5 ms | 1–2 ms |
+| downloaded | 0.22–0.46 s | 0.29–0.73 s | 0.54–0.75 s |
+| the timeline drawn, after the download's last byte | 12–35 ms | 117–327 ms | 38–251 ms |
+| the timeline drawn, from opening the address | 0.29–0.55 s | 0.63–0.89 s | 0.69–1.03 s |
+
+- **Reading** the longest fight takes under half a second, a quarter of the goal.
+- **After the last byte** there is less left to do than a whole read: the worker reads the fight as it downloads, so
+  by then most of it has been read.
+- **Panning and zooming:** a wheel step every frame for 600 frames, on the raid (12 lanes) and the longest fight (11).
+  Every frame came on time (6.1 ms apart, the rate headless Edge draws at here) and none was slower than 60 fps. A
+  step is the wheel handler, the store and every lane redrawn: at the median 0.4 ms panning and 0.7–1.1 ms zooming,
+  and 6.7 ms at the slowest.
+- **In Node,** `npm run bench` reads and studies four of sburb's fights from the tests' copies in 8–36 ms each.
+
 ## Tests
 
-`npm test` runs 91 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 92 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -212,7 +240,8 @@ src/
     phase, and the heatmap's ticks adding up;
   - the boss view's board, picking two into a compare, reading a page's kills, and the list of every boss.
 - **The timeline:** the store's zoom, pan, clamp and playback, and the address round trip. It also proves that 300
-  moves of the playhead and pointer cause no React render and no lane redraw.
+  moves of the playhead and pointer cause no React render and no lane redraw, and that when the view moves under a
+  still pointer (`n`, or playback keeping the playhead in view), the readout names the tick now under it.
 - **The 3D view's bridge,** against a stand-in frame on a fake clock:
   - it hears only outside.wiki's origin and its own frame;
   - a dragged playhead sends ten seeks a second at most and lands where it stopped;
@@ -244,8 +273,18 @@ npm ci
 npm run dev        # http://localhost:5173
 npm test
 npm run build      # dist/, a static site
-npm run bench      # read-and-study timings
+npm run bench      # read-and-study timings in Node
 ```
+
+And in a browser (Chrome or Edge, headless), with `npm run dev` or `npm run preview` running:
+
+```sh
+node scripts/perf.mjs read     # the worker's read and the study, from memory (the dev server)
+node scripts/perf.mjs pan      # a wheel step every frame (the preview)
+node scripts/perf.mjs open     # opening a fight's address, cold (the preview)
+```
+
+Each takes fights as `page/fight` (sburb's quick Nex and raid by default).
 
 ## Licence
 
