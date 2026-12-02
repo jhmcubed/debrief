@@ -1,46 +1,13 @@
 import { useEffect, useRef } from "react";
+import { around, type Around } from "../analysis/many";
 import type { Study } from "../analysis/study";
 import { foeIndexAt } from "../recording/fight";
 import { COLORS } from "../timeline/lanes";
 import type { Timeline } from "../timeline/store";
 import { SIDE } from "./fightLanes";
 
-/** How far from the boss a tile can be and still be drawn (a walk in from the bank isn't the fight). */
-const REACH = 30;
-
-interface Track {
-  /** the player's tile each tick, relative to where the boss was first seen; NaN where not known */
-  x: Float32Array;
-  y: Float32Array;
-  boss: Study["main"];
-  ox: number;
-  oy: number;
-}
-
-/** A fight's path, relative to where its boss was first seen, so two kills (two instances, too) share one map. */
-function track(s: Study): Track {
-  const f = s.fight;
-  let ox = NaN,
-    oy = NaN;
-  const boss = s.main;
-  if (boss) {
-    const i = Array.from(boss.seen).findIndex((v, k) => v && boss.x[k] !== 0);
-    if (i >= 0) ((ox = boss.x[i]), (oy = boss.y[i]));
-  }
-  if (Number.isNaN(ox)) {
-    const t = f.me.x.findIndex((v) => v !== 0);
-    if (t >= 0) ((ox = f.me.x[t]), (oy = f.me.y[t]));
-  }
-  const x = new Float32Array(f.ticks).fill(NaN),
-    y = new Float32Array(f.ticks).fill(NaN);
-  for (let t = 0; t < f.ticks; t++) {
-    if (f.me.x[t] === 0 && f.me.y[t] === 0) continue;
-    const dx = f.me.x[t] - ox,
-      dy = f.me.y[t] - oy;
-    if (Math.abs(dx) <= REACH && Math.abs(dy) <= REACH) ((x[t] = dx), (y[t] = dy));
-  }
-  return { x, y, boss, ox, oy };
-}
+type Track = Around & { boss: Study["main"] };
+const track = (s: Study): Track => ({ ...around(s), boss: s.main });
 
 /**
  * Where each player stood, both fights on one map: the whole path faint, the last few ticks to the playhead bright,

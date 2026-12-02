@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { bossKey } from "../analysis/many";
 import { LOG_KINDS, type LogKind, type Study as StudyData } from "../analysis/study";
 import { clock } from "../analysis/times";
 import { ME, foeIndexAt, prayersAt, weaponAt } from "../recording/fight";
@@ -31,6 +32,8 @@ export interface StudyProps {
   loadMs?: number;
   /** another kill was picked to hold this one against */
   onCompare?(r: FightRef): void;
+  /** to the boss across every kill (by its key) */
+  onBoss?(boss: string): void;
 }
 
 /** The address follows the playhead and the view, a few times a second at most. */
@@ -52,7 +55,7 @@ export function useFollow(tl: TL, onMove?: (t: number, zoom: [number, number]) =
   }, [tl, onMove]);
 }
 
-export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare }: StudyProps) {
+export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare, onBoss }: StudyProps) {
   const f = study.fight;
   const tl = useMemo(
     () => createTimeline(f.ticks - 1, { t: t ?? 0, from: zoom?.[0], to: zoom?.[1] }),
@@ -113,6 +116,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
         show3d={show3d}
         picking={onCompare ? picking : null}
         pick={setPicking}
+        onBoss={onBoss}
       />
       {onCompare && picking ? <ComparePick study={study} channel={channel} id={id} onCompare={onCompare} onClose={() => setPicking(false)} /> : null}
       <Controls tl={tl} lostCount={jump.lost.length} />
@@ -144,6 +148,7 @@ function Summary({
   show3d,
   picking,
   pick,
+  onBoss,
 }: {
   study: StudyData;
   channel: string;
@@ -156,6 +161,7 @@ function Summary({
   /** whether the compare picker is open (null: there's nothing to compare with here) */
   picking: boolean | null;
   pick(open: boolean): void;
+  onBoss?(boss: string): void;
 }) {
   const f = study.fight;
   const k = study.kill;
@@ -170,6 +176,11 @@ function Summary({
           {study.name} <span className="dim">· {f.header.player || channel}</span>
         </h2>
         <span className="dim">{date}</span>
+        {onBoss ? (
+          <button className="link" onClick={() => onBoss(bossKey(study.name))}>
+            every {study.name} kill →
+          </button>
+        ) : null}
         <span className="watch">
           {picking != null ? (
             <button className={"chip" + (picking ? " on" : "")} aria-pressed={picking} onClick={() => pick(!picking)}>

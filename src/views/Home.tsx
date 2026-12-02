@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { bossKey } from "../analysis/many";
 import { COMPARES, DEMOS } from "../demos";
 import { fetchChannels, fetchFights, type Channel, type FightMeta, type TimeEntry } from "../relay";
 import type { FightRef } from "../url";
@@ -8,11 +9,13 @@ export function Home({
   page,
   open,
   compare,
+  openBoss,
   choosePage,
 }: {
   page: string | null;
   open(channel: string, id: string): void;
   compare?(a: FightRef, b: FightRef): void;
+  openBoss?(key: string, page?: string | null): void;
   choosePage(channel: string | null): void;
 }) {
   return (
@@ -22,7 +25,7 @@ export function Home({
           outside.wiki's replays are for <em>watching</em> a fight. Debrief is for <em>studying</em> one: every attack named from the weapon and
           its animation, the ticks your weapon was ready and nothing happened, the damage both ways, your prayers and the boss's moves, all on one
           timeline you can scrub, zoom and share as a link. Hold two kills of one boss against each other and it lines them up phase by phase, to
-          show where one was quicker.
+          show where one was quicker; or read all of a page's kills of a boss together, beside everyone's times.
         </p>
       </section>
       <section className="panel">
@@ -53,14 +56,32 @@ export function Home({
                 </li>
               ))
             : null}
+          {openBoss ? (
+            <li>
+              <button className="demo" onClick={() => openBoss("nex", "sburb")}>
+                <span className="demo-title">Nex, every kill of sburb's</span>
+                <span className="dim">the times over the weeks, where they stood, each phase kill by kill</span>
+              </button>
+            </li>
+          ) : null}
         </ul>
       </section>
-      <Pages page={page} open={open} choosePage={choosePage} />
+      <Pages page={page} open={open} choosePage={choosePage} openBoss={openBoss} />
     </>
   );
 }
 
-function Pages({ page, open, choosePage }: { page: string | null; open(channel: string, id: string): void; choosePage(channel: string | null): void }) {
+function Pages({
+  page,
+  open,
+  choosePage,
+  openBoss,
+}: {
+  page: string | null;
+  open(channel: string, id: string): void;
+  choosePage(channel: string | null): void;
+  openBoss?(key: string, page?: string | null): void;
+}) {
   const [channels, setChannels] = useState<Channel[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -77,6 +98,11 @@ function Pages({ page, open, choosePage }: { page: string | null; open(channel: 
       <div className="panel-head">
         <h2>every page's fights</h2>
         <span className="dim">public fights on outside.wiki, from its relay</span>
+        {openBoss ? (
+          <button className="chip" onClick={() => openBoss("")}>
+            or by boss
+          </button>
+        ) : null}
       </div>
       {err ? <p className="error">the relay didn't answer ({err})</p> : null}
       {!channels && !err ? <p className="empty">asking the relay…</p> : null}
@@ -91,12 +117,12 @@ function Pages({ page, open, choosePage }: { page: string | null; open(channel: 
           ))}
         </ul>
       ) : null}
-      {page ? <PageFights channel={page} open={open} /> : null}
+      {page ? <PageFights channel={page} open={open} openBoss={openBoss} /> : null}
     </section>
   );
 }
 
-function PageFights({ channel, open }: { channel: string; open(channel: string, id: string): void }) {
+function PageFights({ channel, open, openBoss }: { channel: string; open(channel: string, id: string): void; openBoss?(key: string, page?: string | null): void }) {
   const [data, setData] = useState<{ fights: FightMeta[]; history: TimeEntry[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -125,6 +151,14 @@ function PageFights({ channel, open }: { channel: string; open(channel: string, 
         <div key={boss} className="boss-group">
           <h3>
             {boss} <span className="dim">· {list.length}</span>
+            {openBoss ? (
+              <>
+                {" "}
+                <button className="link boss-link" onClick={() => openBoss(bossKey(boss), channel)}>
+                  every kill →
+                </button>
+              </>
+            ) : null}
           </h3>
           <table className="fights">
             <tbody>

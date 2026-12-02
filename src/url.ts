@@ -1,7 +1,8 @@
 /**
  * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &vs=<channel>/<id> holds
  * another against it, &t= the tick, &z= the stretch in view ("80-160"), &3d=1 with the 3D view open. Without f it's
- * the front page; ?p=<channel> lists a page's fights.
+ * the front page; ?p=<channel> lists a page's fights; ?b=<boss> is one boss across every page (with p, that page's
+ * kills read together), and ?b= alone every boss.
  */
 export interface FightRef {
   channel: string;
@@ -13,8 +14,10 @@ export interface Route {
   fight: FightRef | null;
   /** the fight it's compared with */
   vs: FightRef | null;
-  /** a page whose fights are listed */
+  /** a page whose fights are listed (or, with a boss, whose kills are read) */
   page: string | null;
+  /** a boss across every page, by its key ("" for every boss) */
+  boss: string | null;
   t: number | null;
   zoom: [number, number] | null;
   /** the 3D view open */
@@ -52,10 +55,12 @@ export function readRoute(search: string): Route {
     if (b > a) zoom = [a, b];
   }
   const page = q.get("p");
+  const b = q.get("b");
   return {
     fight,
     vs: sameRef(fight, vs) ? null : vs,
     page: page && /^[\w.-]+$/.test(page) ? page : null,
+    boss: !fight && b != null && /^[\w '().:,-]{0,60}$/.test(b) ? b.trim().toLowerCase() : null,
     t: t && /^\d+$/.test(t) ? Number(t) : null,
     zoom,
     three: !!fight && !vs && q.get("3d") === "1",
@@ -65,11 +70,14 @@ export function readRoute(search: string): Route {
 export function writeRoute(r: Route): string {
   const q = new URLSearchParams();
   if (r.fight) q.set("f", `${r.fight.channel}/${r.fight.id}`);
-  else if (r.page) q.set("p", r.page);
+  else if (r.boss != null) {
+    q.set("b", r.boss);
+    if (r.page) q.set("p", r.page);
+  } else if (r.page) q.set("p", r.page);
   if (r.fight && r.vs) q.set("vs", `${r.vs.channel}/${r.vs.id}`);
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
   if (r.fight && !r.vs && r.three) q.set("3d", "1");
-  const s = q.toString().replace(/%2F/g, "/");
+  const s = q.toString().replace(/%2F/g, "/").replace(/%27/g, "'");
   return s ? "?" + s : "";
 }

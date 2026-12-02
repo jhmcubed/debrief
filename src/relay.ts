@@ -66,6 +66,37 @@ export async function fetchFights(channel: string, fetcher: typeof fetch = fetch
   return { fights: Array.isArray(j.fights) ? j.fights : [], history: Array.isArray(j.history) ? j.history : [] };
 }
 
+/** A page's fights and kill times, with what it's called. */
+export interface PageData {
+  channel: string;
+  name: string;
+  fights: FightMeta[];
+  history: TimeEntry[];
+}
+
+/**
+ * Every page's fights and times: lists only, never recordings. A page that doesn't answer is left out and counted.
+ */
+export async function fetchAllPages(fetcher: typeof fetch = fetch, onProgress?: (done: number, of: number) => void): Promise<{ pages: PageData[]; missed: number }> {
+  const channels = await fetchChannels(fetcher);
+  let done = 0,
+    missed = 0;
+  const pages = await Promise.all(
+    channels.map(async (c) => {
+      try {
+        const d = await fetchFights(c.channel, fetcher);
+        return { channel: c.channel, name: c.name || c.channel, ...d };
+      } catch {
+        missed++;
+        return null;
+      } finally {
+        onProgress?.(++done, channels.length);
+      }
+    }),
+  );
+  return { pages: pages.filter((p): p is PageData => !!p), missed };
+}
+
 export const recordingUrl = (channel: string, id: string) =>
   `${RELAY}/fights/${encodeURIComponent(channel)}/${encodeURIComponent(id)}.jsonl.gz`;
 

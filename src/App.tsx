@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { study, type Study as StudyData } from "./analysis/study";
-import { bundledUrl, demoOf } from "./demos";
-import { LoadError, loadFight } from "./recording/load";
-import { recordingUrl } from "./relay";
+import { cached, readFight, refKey, type Read } from "./read";
 import { readRoute, writeRoute, type FightRef, type Route } from "./url";
+import { Boss } from "./views/Boss";
 import { Compare } from "./views/Compare";
 import { Home } from "./views/Home";
 import { Study } from "./views/Study";
@@ -11,49 +9,23 @@ import { Study } from "./views/Study";
 type Loading =
   | { state: "idle"; key: string }
   | { state: "loading"; key: string; read: number; total: number | null }
-  | { state: "ready"; key: string; study: StudyData; ms: number; source: string; relayHasIt: boolean }
+  | ({ state: "ready" } & Read)
   | { state: "error"; key: string; message: string };
-type Ready = Extract<Loading, { state: "ready" }>;
 
-const refKey = (r: FightRef | null) => (r ? `${r.channel}/${r.id}` : "");
+const ready = (r: Read): Loading => ({ state: "ready", ...r });
 
-// The last few fights read, so going between a study and a compare (or swapping A and B) doesn't fetch them again.
-const READ = new Map<string, Ready>();
-const KEEP = 4;
-function remember(r: Ready) {
-  READ.delete(r.key);
-  READ.set(r.key, r);
-  while (READ.size > KEEP) READ.delete(READ.keys().next().value!);
-}
-
-/**
- * A fight: fetched and read in the worker. A demo the relay doesn't have for everyone comes from the site's own copy.
- * (Keyed on the fight alone: the playhead and the view moving mustn't fetch it again.)
- */
+/** A fight from the address, read once (keyed on the fight alone: the playhead and the view moving mustn't fetch it again). */
 function useFight(ref: FightRef | null): Loading {
   const key = refKey(ref);
   const [loading, setLoading] = useState<Loading>({ state: "idle", key: "" });
   useEffect(() => {
     if (!ref) return setLoading({ state: "idle", key });
-    const had = READ.get(key);
-    if (had) return setLoading(had);
-    const { channel, id } = ref;
+    const had = cached(key);
+    if (had) return setLoading(ready(had));
     const ctl = new AbortController();
     setLoading({ state: "loading", key, read: 0, total: null });
-    const progress = (p: { read: number; total: number | null }) => setLoading({ state: "loading", key, read: p.read, total: p.total });
-    const demo = demoOf(channel, id);
-    const read = (url: string, source: string, relayHasIt: boolean) =>
-      loadFight(url, progress, ctl.signal).then(({ fight, ms }) => {
-        const r: Ready = { state: "ready", key, study: study(fight), ms, source, relayHasIt };
-        remember(r);
-        setLoading(r);
-      });
-    read(recordingUrl(channel, id), "the relay", true)
-      .catch((e) => {
-        if (ctl.signal.aborted) return;
-        if (demo?.bundled && e instanceof LoadError) return read(bundledUrl(demo), "this site's copy", false);
-        throw e;
-      })
+    readFight(ref, { signal: ctl.signal, onProgress: (p) => setLoading({ state: "loading", key, read: p.read, total: p.total }) })
+      .then((r) => setLoading(ready(r)))
       .catch((e) => {
         if (!ctl.signal.aborted) setLoading({ state: "error", key, message: e instanceof Error ? e.message : String(e) });
       });
@@ -61,7 +33,8 @@ function useFight(ref: FightRef | null): Loading {
   }, [key]);
   if (loading.key === key) return loading;
   // (the fight changed and the effect hasn't run yet: what's known of the new one)
-  return READ.get(key) ?? (key ? { state: "loading", key, read: 0, total: null } : { state: "idle", key });
+  const had = cached(key);
+  return had ? ready(had) : key ? { state: "loading", key, read: 0, total: null } : { state: "idle", key };
 }
 
 export default function App() {
@@ -98,14 +71,15 @@ export default function App() {
     });
   }, []);
 
-  const nothing: Route = { fight: null, vs: null, page: route.page, t: null, zoom: null, three: false };
+  const nothing: Route = { fight: null, vs: null, page: route.boss != null ? null : route.page, boss: null, t: null, zoom: null, three: false };
+  const bossRoute = (boss: string, page: string | null = null): Route => ({ ...nothing, boss, page });
   const fightRoute = (fight: FightRef, vs: FightRef | null = null, t: number | null = null): Route => ({ ...nothing, fight, vs, t });
   const onCompare = useCallback((vs: FightRef) => go({ ...readRoute(location.search), vs, t: null, zoom: null, three: false }), [go]);
 
   const title = one.state === "ready" ? (route.vs && other.state === "ready" ? `${one.study.name}, A against B` : one.study.name) : null;
   useEffect(() => {
-    document.title = title ? `${title} · debrief` : "debrief";
-  }, [title]);
+    document.title = title ? `${title} · debrief` : route.boss != null && !route.fight ? `${route.boss.replace(/(^|\s)\S/g, (c) => c.toUpperCase()) || "every boss"} · debrief` : "debrief";
+  }, [title, route.boss, route.fight]);
 
   // (what's still being read: the fight, and the one it's compared with)
   const pending = [one, ...(route.vs ? [other] : [])];
@@ -122,11 +96,21 @@ export default function App() {
         </h1>
         <p className="lede">a recorded boss fight from outside.wiki, tick by tick: where the time went.</p>
       </header>
-      {!route.fight ? (
+      {!route.fight && route.boss != null ? (
+        <Boss
+          key={route.boss}
+          boss={route.boss}
+          page={route.page}
+          openBoss={(boss, page) => go(bossRoute(boss, page ?? null), page == null)}
+          open={(r) => go(fightRoute(r))}
+          compare={(a, b) => go(fightRoute(a, b))}
+        />
+      ) : !route.fight ? (
         <Home
           page={route.page}
           open={(channel, id) => go(fightRoute({ channel, id }))}
           compare={(a, b) => go(fightRoute(a, b))}
+          openBoss={(boss, page) => go(bossRoute(boss, page))}
           choosePage={(page) => go({ ...nothing, page })}
         />
       ) : failed && failed.state === "error" ? (
@@ -178,6 +162,7 @@ export default function App() {
           source={one.source}
           loadMs={one.ms}
           onCompare={onCompare}
+          onBoss={(boss) => go(bossRoute(boss, route.fight!.channel))}
         />
       ) : null}
       <footer className="foot dim">

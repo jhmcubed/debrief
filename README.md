@@ -6,12 +6,14 @@
 attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
 link, with outside.wiki's own 3D replay beside it, following the playhead. Hold two kills of one boss against each
-other and it lines them up phase by phase, to show where one was quicker.
+other and it lines them up phase by phase, to show where one was quicker. Or read every kill of a boss together:
+everyone's times, your trend, where you stood and how long each phase took, kill by kill.
 
 **[debrief.outside.wiki](https://debrief.outside.wiki)**. Try it on
 [a quick Nex kill](https://debrief.outside.wiki/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
 [a slow one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180),
 [a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw),
+[every Nex kill of sburb's](https://debrief.outside.wiki/?b=nex&p=sburb),
 [Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1) or
 [the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
 
@@ -46,8 +48,18 @@ other and it lines them up phase by phase, to show where one was quicker.
   - a split table says how long each stretch took in each kill, the difference, and the difference so far;
   - a map shows where each player stood, both around where their boss was first seen;
   - two panels show what was true for each at that moment.
+- **One boss, every kill:**
+  - **Every recorded time:** the game's own kill times from every page's history, fastest first. A time outlives its
+    recording, so each row says whether the fight is still up. Pick two that are, and they open in a compare.
+  - **One page's trend:** their times in the order they happened, the quickest so far as a step line, and the PB the
+    game itself named, dashed (it counts kills that were never recorded).
+  - **Their kills read together,** one recording after another:
+    - where they stood over all of them, as a heatmap around where the boss was first seen;
+    - how long each phase took in every kill (a dot a kill, the median a bar);
+    - for one phase, what the boss did from the moment it began, kill by kill.
 - **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, with `&vs=<page>/<fight>` for a
-  compare, so any view is a link. Another link opens the same tick on outside.wiki itself.
+  compare, and `?b=<boss>&p=<page>` for a boss (`?b=` alone lists every one), so any view is a link. Another link
+  opens the same tick on outside.wiki itself.
 - **Keys:**
 
   | key | does |
@@ -64,6 +76,8 @@ other and it lines them up phase by phase, to show where one was quicker.
   | `s` | swap A and B (in a compare) |
 
 ![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
+
+![sburb's Nex kills read together. At the top, their 18 recorded times in order, the quickest so far stepping down to 1:06.60 above the game's own PB of 0:48.60. Below it, 20 recordings read: a heatmap of where they stood around Nex, each phase's length in every kill with blood the most spread out, and what Nex did in blood kill by kill, its attacks coming every few seconds](docs/boss.png)
 
 ![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick, the whole team at Nex, between the controls and the timeline](docs/3d.jpg)
 
@@ -142,6 +156,11 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   both kills reached and keeps the longest run that goes forward in both; between them, time maps in straight lines,
   both ways. [`src/timeline/warp.ts`](src/timeline/warp.ts) then draws any lane on another clock: it hands the lane a
   view whose `x()` is A's place for each of B's ticks, so every lane kind works stretched without knowing it.
+- **A boss's page reads lists first and recordings only when asked.** Every page's fights and times come from the
+  relay's lists, about one request a page. The recordings are read only when someone asks, one after another, through
+  the same worker, and studied with the same code as a single fight. [`src/analysis/many.ts`](src/analysis/many.ts)
+  then folds them together: the paths around where each kill's boss was first seen (so instances line up), and each
+  phase's length and the boss's animations, counted from the moment the phase began.
 - **It reads public fights straight from outside.wiki's relay.** That needs no backend of its own. The demo fights
   also ship with the site, so they still open when the relay doesn't have them for everyone (it keeps a fight 30 days
   unless it's kept, and a private one only for its own player).
@@ -150,16 +169,16 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
 src/
   recording/   the format's lines, the Fight model and its builder, the streaming parse, the worker
   analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), phases (a boss's
-               lines), align (two kills lined up), study (all of it, once)
+               lines), align (two kills lined up), many (one boss across many kills), study (all of it, once)
   timeline/    the store, the lane kinds, a lane on another clock, the Timeline component, keys, a virtual list
   replay/      the bridge to outside.wiki's 3D replay, and its pane
-  views/       the front page, the study, the compare (its picker and map), the fights' lanes
+  views/       the front page, the study, the compare (its picker and map), a boss (its board and charts), the lanes
   data/        Blert's attack definitions, trimmed
 ```
 
 ## Tests
 
-`npm test` runs 81 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 90 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -179,6 +198,12 @@ src/
   - a lane drawn on another clock;
   - the compare view's verdict, split table and B's tick following the playhead; the picker; and the app opening a
     compare from its address and swapping A and B without reading either fight again.
+- **One boss, many kills,** against made-up pages (other players' fights never go into this repository):
+  - the board's merging of every page's times, which fights are still up, and each page's quickest;
+  - the trend's quickest so far and the game's PB;
+  - sburb's two Nex kills read together: each phase's length matching its kill, the boss's animations inside their
+    phase, and the heatmap's ticks adding up;
+  - the boss view's board, picking two into a compare, reading a page's kills, and the list of every boss.
 - **The timeline:** the store's zoom, pan, clamp and playback, and the address round trip. It also proves that 300
   moves of the playhead and pointer cause no React render and no lane redraw.
 - **The 3D view's bridge,** against a stand-in frame on a fake clock:
