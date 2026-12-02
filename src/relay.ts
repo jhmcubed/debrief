@@ -72,3 +72,7 @@ export const recordingUrl = (channel: string, id: string) =>
 /** The fight on outside.wiki, at a tick: its 3D replay. */
 export const replayUrl = (channel: string, id: string, t?: number) =>
   `${OUTSIDE}/${encodeURIComponent(channel)}/fight/${encodeURIComponent(id)}${t != null ? `?t=${Math.floor(t)}` : ""}`;
+
+/** The same, as a frame for another page: outside.wiki's replay with only its view and a slim bar, opened at a tick. */
+export const embedUrl = (channel: string, id: string, t = 0) =>
+  `${OUTSIDE}/${encodeURIComponent(channel)}/fight/${encodeURIComponent(id)}?embed=1&t=${Math.max(0, Math.floor(t))}`;

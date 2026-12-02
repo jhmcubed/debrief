@@ -1,6 +1,7 @@
 /**
  * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &t= the tick, &z= the
- * stretch in view ("80-160"). Without f it's the front page; ?p=<channel> lists a page's fights.
+ * stretch in view ("80-160"), &3d=1 with the 3D view open. Without f it's the front page; ?p=<channel> lists a page's
+ * fights.
  */
 export interface Route {
   /** the fight open, as channel and id */
@@ -9,6 +10,8 @@ export interface Route {
   page: string | null;
   t: number | null;
   zoom: [number, number] | null;
+  /** the 3D view open */
+  three: boolean;
 }
 
 export function readRoute(search: string): Route {
@@ -32,6 +35,7 @@ export function readRoute(search: string): Route {
     page: page && /^[\w.-]+$/.test(page) ? page : null,
     t: t && /^\d+$/.test(t) ? Number(t) : null,
     zoom,
+    three: !!fight && q.get("3d") === "1",
   };
 }
 
@@ -41,6 +45,7 @@ export function writeRoute(r: Route): string {
   else if (r.page) q.set("p", r.page);
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
+  if (r.fight && r.three) q.set("3d", "1");
   const s = q.toString().replace(/%2F/g, "/");
   return s ? "?" + s : "";
 }

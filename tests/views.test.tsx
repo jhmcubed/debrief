@@ -4,6 +4,7 @@ import { Profiler } from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import App from "../src/App";
 import { study } from "../src/analysis/study";
+import { ECHO_MS } from "../src/replay/bridge";
 import { createTimeline } from "../src/timeline/store";
 import { Timeline } from "../src/timeline/Timeline";
 import type { Lane } from "../src/timeline/lanes";
@@ -86,6 +87,45 @@ describe("the study", () => {
     act(() => void fireEvent.keyDown(window, { key: "n" }));
     const firstLost = Array.from(s.lost.state).findIndex((x, t) => t > 10 && x === 3);
     expect(watch).toHaveAttribute("href", expect.stringMatching(new RegExp(`\\?t=${firstLost}$`)));
+  });
+
+  it("opens the 3D view only when asked, on the playhead, and follows it", async () => {
+    const s = study(await fixture("nexFast"));
+    const onThree = vi.fn();
+    render(<Study study={s} channel="sburb" id={QUICK_NEX} t={25} onThree={onThree} />);
+    expect(document.querySelector("iframe")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "3D here" }));
+    expect(onThree).toHaveBeenLastCalledWith(true);
+    const pane = screen.getByRole("region", { name: "the fight in 3D" });
+    const frame = within(pane).getByTitle("the fight in 3D, on outside.wiki") as HTMLIFrameElement;
+    expect(frame).toHaveAttribute("src", `https://outside.wiki/sburb/fight/${QUICK_NEX}?embed=1&t=25`);
+    expect(within(pane).getByRole("status")).toHaveTextContent(/opening the scene/);
+
+    const from = (event: string, t: number) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent("message", { data: { type: "outside-replay", event, t, ticks: 103, playing: false }, origin: "https://outside.wiki", source: frame.contentWindow }),
+        );
+      });
+    from("ready", 25);
+    expect(within(pane).getByRole("status")).toHaveTextContent(/on the playhead/);
+    // (past the echo of its first seek) its trace dragged to tick 40: the playhead follows
+    await act(() => new Promise((r) => setTimeout(r, ECHO_MS + 20)));
+    from("tick", 40);
+    expect(screen.getByRole("region", { name: "at this tick" })).toHaveTextContent("at tick 40");
+
+    act(() => void fireEvent.keyDown(window, { key: "3" }));
+    expect(screen.queryByRole("region", { name: "the fight in 3D" })).toBeNull();
+    expect(onThree).toHaveBeenLastCalledWith(false);
+  });
+
+  it("says why there's no 3D view when the relay has let the fight go", async () => {
+    const s = study(await fixture("nexFast"));
+    render(<Study study={s} channel="sburb" id={QUICK_NEX} three relayHasIt={false} />);
+    const pane = screen.getByRole("region", { name: "the fight in 3D" });
+    expect(within(pane).getByText(/can't show it in 3D any more/)).toBeInTheDocument();
+    expect(document.querySelector("iframe")).toBeNull();
   });
 
   it("filters the log, and a line moves the playhead to its tick", async () => {

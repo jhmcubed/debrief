@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LOG_KINDS, type LogKind, type Study as StudyData } from "../analysis/study";
 import { clock } from "../analysis/times";
 import { ME, foeIndexAt, prayersAt, weaponAt } from "../recording/fight";
 import { replayUrl } from "../relay";
+import { ReplayPane } from "../replay/ReplayPane";
 import { useTimelineKeys } from "../timeline/keys";
 import { createTimeline, RATES, useTimeline, type Timeline as TL } from "../timeline/store";
 import { Timeline } from "../timeline/Timeline";
@@ -18,12 +19,17 @@ export interface StudyProps {
   zoom?: [number, number] | null;
   /** the playhead or the view moved (for the address) */
   onMove?(t: number, zoom: [number, number]): void;
+  /** the 3D view open at the start, and when it opens or closes (for the address) */
+  three?: boolean;
+  onThree?(open: boolean): void;
+  /** whether the relay still has the fight (else it's the site's own copy, and outside.wiki can't show it) */
+  relayHasIt?: boolean;
   /** where it was read from, and how long that took */
   source?: string;
   loadMs?: number;
 }
 
-export function Study({ study, channel, id, t, zoom, onMove, source, loadMs }: StudyProps) {
+export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs }: StudyProps) {
   const f = study.fight;
   const tl = useMemo(
     () => createTimeline(f.ticks - 1, { t: t ?? 0, from: zoom?.[0], to: zoom?.[1] }),
@@ -33,6 +39,14 @@ export function Study({ study, channel, id, t, zoom, onMove, source, loadMs }: S
   useEffect(() => () => tl.dispose(), [tl]);
   const lanes = useMemo(() => fightLanes(study), [study]);
   const jump = useMemo(() => jumps(study), [study]);
+  const [open3d, setOpen3d] = useState(!!three);
+  const show3d = useCallback(
+    (open: boolean) => {
+      setOpen3d(open);
+      onThree?.(open);
+    },
+    [onThree],
+  );
 
   // the address follows the playhead and the view, a few times a second at most
   useEffect(() => {
@@ -59,6 +73,7 @@ export function Study({ study, channel, id, t, zoom, onMove, source, loadMs }: S
         const prev = [...jump.lost].reverse().find((x) => x < now);
         if (prev != null) (tl.seek(prev), tl.reveal(prev));
       },
+      "3": () => show3d(!open3d),
       d: () => {
         if (jump.myDeath != null) {
           const at = Math.max(0, jump.myDeath - 20);
@@ -67,19 +82,21 @@ export function Study({ study, channel, id, t, zoom, onMove, source, loadMs }: S
         }
       },
     }),
-    [tl, jump],
+    [tl, jump, show3d, open3d],
   );
   useTimelineKeys(tl, keys);
 
   return (
     <div className="study">
-      <Summary study={study} channel={channel} id={id} tl={tl} source={source} loadMs={loadMs} />
+      <Summary study={study} channel={channel} id={id} tl={tl} source={source} loadMs={loadMs} open3d={open3d} show3d={show3d} />
       <Controls tl={tl} study={study} lostCount={jump.lost.length} />
+      {open3d ? <ReplayPane tl={tl} channel={channel} id={id} relayHasIt={relayHasIt} onClose={() => show3d(false)} /> : null}
       <div className="panel timeline-panel">
         <Timeline tl={tl} lanes={lanes} format={rulerFormat} title={tickTitle} label={`${study.name} timeline`} />
         <p className="note keys">
           click or drag to move · shift-drag to select · wheel to zoom, shift-wheel to pan · space plays · ← → a tick
-          (shift: ten) · [ ] speed · n / p next or last lost tick{jump.myDeath != null ? " · d the 20 ticks before you fell" : ""} · 0 all of it
+          (shift: ten) · [ ] speed · n / p next or last lost tick{jump.myDeath != null ? " · d the 20 ticks before you fell" : ""} · 0 all of it · 3
+          the 3D view
         </p>
       </div>
       <div className="study-bottom">
@@ -90,7 +107,25 @@ export function Study({ study, channel, id, t, zoom, onMove, source, loadMs }: S
   );
 }
 
-function Summary({ study, channel, id, tl, source, loadMs }: { study: StudyData; channel: string; id: string; tl: TL; source?: string; loadMs?: number }) {
+function Summary({
+  study,
+  channel,
+  id,
+  tl,
+  source,
+  loadMs,
+  open3d,
+  show3d,
+}: {
+  study: StudyData;
+  channel: string;
+  id: string;
+  tl: TL;
+  source?: string;
+  loadMs?: number;
+  open3d: boolean;
+  show3d(open: boolean): void;
+}) {
   const f = study.fight;
   const k = study.kill;
   const date = f.header.startedMs ? new Date(f.header.startedMs).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
@@ -104,9 +139,14 @@ function Summary({ study, channel, id, tl, source, loadMs }: { study: StudyData;
           {study.name} <span className="dim">· {f.header.player || channel}</span>
         </h2>
         <span className="dim">{date}</span>
-        <a className="watch" href={replayUrl(channel, id, t)} target="_blank" rel="noreferrer">
-          watch tick {t} in 3D on outside.wiki ↗
-        </a>
+        <span className="watch">
+          <button className={"chip" + (open3d ? " on" : "")} aria-pressed={open3d} onClick={() => show3d(!open3d)}>
+            3D here
+          </button>
+          <a href={replayUrl(channel, id, t)} target="_blank" rel="noreferrer">
+            watch tick {t} in 3D on outside.wiki ↗
+          </a>
+        </span>
       </div>
       <dl className="stats">
         <div>

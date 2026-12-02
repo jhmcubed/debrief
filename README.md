@@ -5,7 +5,7 @@
 [outside.wiki](https://outside.wiki)'s replays are for *watching* a fight. Debrief is for *studying* one. It names every
 attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
-link.
+link, with outside.wiki's own 3D replay beside it, following the playhead.
 
 **[debrief-3i2.pages.dev](https://debrief-3i2.pages.dev)**. Try it on
 [a quick Nex kill](https://debrief-3i2.pages.dev/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
@@ -32,8 +32,10 @@ link.
   - your clicks.
 - **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
-- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>`, so any view is a link. Another link
-  opens the same tick in 3D on outside.wiki.
+- **The fight in 3D:** outside.wiki's replay in a pane above the timeline, on the playhead. Scrub, step or play in
+  Debrief and it follows; drag its own trace or press its play and Debrief follows it.
+- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, so any view is a link. Another
+  link opens the same tick on outside.wiki itself.
 - **Keys:**
 
   | key | does |
@@ -45,6 +47,9 @@ link.
   | `n` / `p` | next / last stretch of lost ticks |
   | `d` | the 20 ticks before you died |
   | `0` | the whole fight |
+  | `3` | the 3D view (Escape inside it gives the keys back) |
+
+![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick between the controls and the timeline](docs/3d.jpg)
 
 ## What the numbers mean (and don't)
 
@@ -101,6 +106,17 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   holds it to that.
 - **Kill times are the game's own:** a TypeScript port of outside.wiki's reader, itself after RuneLite's
   ChatCommandsPlugin. It is tested on the game's real lines, including a raid with two attempts.
+- **The 3D view is outside.wiki's own replay, in a frame, kept in step by messages.** [`src/replay/bridge.ts`](src/replay/bridge.ts)
+  speaks the protocol outside.wiki's profile uses for its replays (`play`, `pause` and `seek` in; `ready` and `tick`
+  out), with outside.wiki's origin only, both ways. Debrief's timeline leads:
+  - At 1× the replay plays on its own clock, which is smoother than being pushed. It's put right when it drifts more
+    than a tick from where the playhead is *by the clock* (a page busy for a moment draws a late frame; that's not a
+    jump), then given a moment to settle.
+  - At any other speed (the protocol has no speed) it's paused and moved by seeks, ten a second at most.
+  - What a person does inside it comes back: its trace, its play and its pause. The replay's answers to Debrief's
+    own commands are told apart from those, so nothing echoes.
+
+  The frame is only made when the pane is opened: the 3D view fetches the game's files the first time.
 - **It reads public fights straight from outside.wiki's relay.** That needs no backend of its own. The demo fights
   also ship with the site, so they still open after the relay trims them (it keeps a fight 30 days).
 
@@ -109,13 +125,14 @@ src/
   recording/   the format's lines, the Fight model and its builder, the streaming parse, the worker
   analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), study (all of it, once)
   timeline/    the store, the lane kinds, the Timeline component, keys, a virtual list
+  replay/      the bridge to outside.wiki's 3D replay, and its pane
   views/       the front page, the study, the fight's lanes
   data/        Blert's attack definitions, trimmed
 ```
 
 ## Tests
 
-`npm test` runs 57 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 71 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -129,9 +146,16 @@ src/
 - **Kill times:** checked against the game's own lines, including the Fractured Archive's two attempts.
 - **The timeline:** the store's zoom, pan, clamp and playback, and the address round trip. It also proves that 300
   moves of the playhead and pointer cause no React render and no lane redraw.
+- **The 3D view's bridge,** against a stand-in frame on a fake clock:
+  - it hears only outside.wiki's origin and its own frame;
+  - a dragged playhead sends ten seeks a second at most and lands where it stopped;
+  - at 1× drift is put right, but a late frame isn't taken for a jump;
+  - a pause pressed inside it is heard even straight after a correction;
+  - its answer to an earlier seek isn't taken for a person's doing.
 - **The views:**
   - the front page against a fake relay;
-  - the study's keys, filters and 3D link;
+  - the study's keys, filters, 3D link and 3D pane (opened only when asked, on the playhead, following a message
+    from the frame);
   - the app falling back to the site's own copy of a fight the relay has let go.
 
 CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed

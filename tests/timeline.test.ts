@@ -3,21 +3,23 @@ import { niceStep } from "../src/timeline/Timeline";
 import { readRoute, writeRoute } from "../src/url";
 
 describe("the address", () => {
-  it("round-trips a fight, its tick and its view", () => {
-    const r = { fight: { channel: "sburb", id: "m1jV6hHBoE1b-RtMsZt66g" }, page: null, t: 42, zoom: [30, 80] as [number, number] };
+  it("round-trips a fight, its tick, its view and the 3D view", () => {
+    const r = { fight: { channel: "sburb", id: "m1jV6hHBoE1b-RtMsZt66g" }, page: null, t: 42, zoom: [30, 80] as [number, number], three: true };
     const s = writeRoute(r);
-    expect(s).toBe("?f=sburb/m1jV6hHBoE1b-RtMsZt66g&t=42&z=30-80");
+    expect(s).toBe("?f=sburb/m1jV6hHBoE1b-RtMsZt66g&t=42&z=30-80&3d=1");
     expect(readRoute(s)).toEqual(r);
+    expect(readRoute("?f=sburb/abc").three).toBe(false);
+    expect(readRoute("?p=sburb&3d=1").three).toBe(false);
   });
 
   it("lists a page's fights without a fight open", () => {
-    expect(writeRoute({ fight: null, page: "sburb", t: 5, zoom: null })).toBe("?p=sburb");
-    expect(readRoute("?p=sburb")).toEqual({ fight: null, page: "sburb", t: null, zoom: null });
-    expect(writeRoute({ fight: null, page: null, t: null, zoom: null })).toBe("");
+    expect(writeRoute({ fight: null, page: "sburb", t: 5, zoom: null, three: false })).toBe("?p=sburb");
+    expect(readRoute("?p=sburb")).toEqual({ fight: null, page: "sburb", t: null, zoom: null, three: false });
+    expect(writeRoute({ fight: null, page: null, t: null, zoom: null, three: false })).toBe("");
   });
 
   it("ignores what it can't read", () => {
-    expect(readRoute("?f=../../etc&t=-3&z=90-10&p=a b")).toEqual({ fight: null, page: null, t: null, zoom: null });
+    expect(readRoute("?f=../../etc&t=-3&z=90-10&p=a b")).toEqual({ fight: null, page: null, t: null, zoom: null, three: false });
     expect(readRoute("?f=sburb/abc&t=1e3").t).toBe(null);
   });
 });

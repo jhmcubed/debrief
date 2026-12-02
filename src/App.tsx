@@ -10,7 +10,7 @@ import { Study } from "./views/Study";
 type Loading =
   | { state: "idle" }
   | { state: "loading"; read: number; total: number | null }
-  | { state: "ready"; study: StudyData; ms: number; source: string }
+  | { state: "ready"; study: StudyData; ms: number; source: string; relayHasIt: boolean }
   | { state: "error"; message: string };
 
 export default function App() {
@@ -42,14 +42,14 @@ export default function App() {
     setLoading({ state: "loading", read: 0, total: null });
     const progress = (p: { read: number; total: number | null }) => setLoading({ state: "loading", read: p.read, total: p.total });
     const demo = demoOf(channel, id);
-    const read = (url: string, source: string) =>
+    const read = (url: string, source: string, relayHasIt: boolean) =>
       loadFight(url, progress, ctl.signal).then(({ fight, ms }) => {
-        setLoading({ state: "ready", study: study(fight), ms, source });
+        setLoading({ state: "ready", study: study(fight), ms, source, relayHasIt });
       });
-    read(recordingUrl(channel, id), "the relay")
+    read(recordingUrl(channel, id), "the relay", true)
       .catch((e) => {
         if (ctl.signal.aborted) return;
-        if (demo?.bundled && e instanceof LoadError) return read(bundledUrl(demo), "this site's copy");
+        if (demo?.bundled && e instanceof LoadError) return read(bundledUrl(demo), "this site's copy", false);
         throw e;
       })
       .catch((e) => {
@@ -66,6 +66,14 @@ export default function App() {
     });
   }, []);
 
+  const onThree = useCallback((three: boolean) => {
+    setRoute((r) => {
+      const next = { ...r, three };
+      history.replaceState(null, "", writeRoute(next));
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     document.title = loading.state === "ready" ? `${loading.study.name} · debrief` : "debrief";
   }, [loading]);
@@ -74,7 +82,7 @@ export default function App() {
     <div className="page">
       <header className="top">
         <h1>
-          <button className="home-link" onClick={() => go({ fight: null, page: route.page, t: null, zoom: null })}>
+          <button className="home-link" onClick={() => go({ fight: null, page: route.page, t: null, zoom: null, three: false })}>
             debrief <span className="star">✼</span>
           </button>
         </h1>
@@ -83,8 +91,8 @@ export default function App() {
       {!route.fight ? (
         <Home
           page={route.page}
-          open={(channel, id) => go({ fight: { channel, id }, page: route.page, t: null, zoom: null })}
-          choosePage={(page) => go({ fight: null, page, t: null, zoom: null })}
+          open={(channel, id) => go({ fight: { channel, id }, page: route.page, t: null, zoom: null, three: false })}
+          choosePage={(page) => go({ fight: null, page, t: null, zoom: null, three: false })}
         />
       ) : loading.state === "loading" || loading.state === "idle" ? (
         <div className="panel loading" role="status">
@@ -108,6 +116,9 @@ export default function App() {
           t={route.t}
           zoom={route.zoom}
           onMove={onMove}
+          three={route.three}
+          onThree={onThree}
+          relayHasIt={loading.relayHasIt}
           source={loading.source}
           loadMs={loading.ms}
         />
