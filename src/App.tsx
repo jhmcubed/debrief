@@ -73,7 +73,8 @@ export default function App() {
 
   const nothing: Route = { fight: null, vs: null, page: route.boss != null ? null : route.page, boss: null, t: null, zoom: null, three: false };
   const bossRoute = (boss: string, page: string | null = null): Route => ({ ...nothing, boss, page });
-  const fightRoute = (fight: FightRef, vs: FightRef | null = null, t: number | null = null): Route => ({ ...nothing, fight, vs, t });
+  // (a single fight opens with its 3D view, as an address without 3d=0 does; a compare has none)
+  const fightRoute = (fight: FightRef, vs: FightRef | null = null, t: number | null = null): Route => ({ ...nothing, fight, vs, t, three: !vs });
   const onCompare = useCallback((vs: FightRef) => go({ ...readRoute(location.search), vs, t: null, zoom: null, three: false }), [go]);
 
   const title = one.state === "ready" ? (route.vs && other.state === "ready" ? `${one.study.name}, A against B` : one.study.name) : null;

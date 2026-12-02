@@ -6,9 +6,13 @@ describe("the address", () => {
   it("round-trips a fight, its tick, its view and the 3D view", () => {
     const r = { fight: { channel: "sburb", id: "m1jV6hHBoE1b-RtMsZt66g" }, vs: null, page: null, boss: null, t: 42, zoom: [30, 80] as [number, number], three: true };
     const s = writeRoute(r);
-    expect(s).toBe("?f=sburb/m1jV6hHBoE1b-RtMsZt66g&t=42&z=30-80&3d=1");
+    // (the 3D view is open unless the address closes it)
+    expect(s).toBe("?f=sburb/m1jV6hHBoE1b-RtMsZt66g&t=42&z=30-80");
     expect(readRoute(s)).toEqual(r);
-    expect(readRoute("?f=sburb/abc").three).toBe(false);
+    expect(readRoute("?f=sburb/abc").three).toBe(true);
+    expect(readRoute("?f=sburb/abc&3d=1").three).toBe(true);
+    expect(writeRoute({ ...r, three: false })).toBe("?f=sburb/m1jV6hHBoE1b-RtMsZt66g&t=42&z=30-80&3d=0");
+    expect(readRoute("?f=sburb/abc&3d=0").three).toBe(false);
     expect(readRoute("?p=sburb&3d=1").three).toBe(false);
   });
 
@@ -32,6 +36,8 @@ describe("the address", () => {
     expect(writeRoute({ ...r, three: true })).toBe(s);
     expect(readRoute("?vs=sburb/quick").vs).toBe(null);
     expect(readRoute("?f=sburb/a&vs=sburb/a").vs).toBe(null);
+    // (and that's the fight alone, with its 3D view)
+    expect(readRoute("?f=sburb/a&vs=sburb/a").three).toBe(true);
   });
 
   it("opens a boss across every page, a page's kills of it, or every boss", () => {

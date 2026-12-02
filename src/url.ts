@@ -1,8 +1,8 @@
 /**
  * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &vs=<channel>/<id> holds
- * another against it, &t= the tick, &z= the stretch in view ("80-160"), &3d=1 with the 3D view open. Without f it's
- * the front page; ?p=<channel> lists a page's fights; ?b=<boss> is one boss across every page (with p, that page's
- * kills read together), and ?b= alone every boss.
+ * another against it, &t= the tick, &z= the stretch in view ("80-160"), &3d=0 with the 3D view closed (it's open
+ * otherwise). Without f it's the front page; ?p=<channel> lists a page's fights; ?b=<boss> is one boss across every
+ * page (with p, that page's kills read together), and ?b= alone every boss.
  */
 export interface FightRef {
   channel: string;
@@ -20,7 +20,7 @@ export interface Route {
   boss: string | null;
   t: number | null;
   zoom: [number, number] | null;
-  /** the 3D view open */
+  /** the 3D view open: a single fight's is, unless the address says 3d=0 */
   three: boolean;
 }
 
@@ -46,7 +46,9 @@ export function fightRef(text: string): FightRef | null {
 export function readRoute(search: string): Route {
   const q = new URLSearchParams(search);
   const fight = refOf(q.get("f"));
-  const vs = fight ? refOf(q.get("vs")) : null;
+  const other = fight ? refOf(q.get("vs")) : null;
+  // (a fight held against itself is just the fight)
+  const vs = sameRef(fight, other) ? null : other;
   const t = q.get("t");
   const z = q.get("z");
   let zoom: Route["zoom"] = null;
@@ -58,12 +60,12 @@ export function readRoute(search: string): Route {
   const b = q.get("b");
   return {
     fight,
-    vs: sameRef(fight, vs) ? null : vs,
+    vs,
     page: page && /^[\w.-]+$/.test(page) ? page : null,
     boss: !fight && b != null && /^[\w '().:,-]{0,60}$/.test(b) ? b.trim().toLowerCase() : null,
     t: t && /^\d+$/.test(t) ? Number(t) : null,
     zoom,
-    three: !!fight && !vs && q.get("3d") === "1",
+    three: !!fight && !vs && q.get("3d") !== "0",
   };
 }
 
@@ -77,7 +79,7 @@ export function writeRoute(r: Route): string {
   if (r.fight && r.vs) q.set("vs", `${r.vs.channel}/${r.vs.id}`);
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
-  if (r.fight && !r.vs && r.three) q.set("3d", "1");
+  if (r.fight && !r.vs && !r.three) q.set("3d", "0");
   // (?look=classic, the black look from before the outstation's, stays as the address changes: index.html reads it)
   if (typeof location !== "undefined" && /[?&]look=classic(&|$)/.test(location.search)) q.set("look", "classic");
   const s = q.toString().replace(/%2F/g, "/").replace(/%27/g, "'");

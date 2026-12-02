@@ -89,14 +89,12 @@ describe("the study", () => {
     expect(watch).toHaveAttribute("href", expect.stringMatching(new RegExp(`\\?t=${firstLost}$`)));
   });
 
-  it("opens the 3D view only when asked, on the playhead, and follows it", async () => {
+  it("opens with the 3D view on the playhead, follows it, and closes it when asked", async () => {
     const s = study(await fixture("nexFast"));
     const onThree = vi.fn();
-    render(<Study study={s} channel="sburb" id={QUICK_NEX} t={25} onThree={onThree} />);
-    expect(document.querySelector("iframe")).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "3D here" }));
-    expect(onThree).toHaveBeenLastCalledWith(true);
+    // (as an address without 3d=0 has it)
+    render(<Study study={s} channel="sburb" id={QUICK_NEX} t={25} three onThree={onThree} />);
+    expect(screen.getByRole("button", { name: "3D here" })).toHaveAttribute("aria-pressed", "true");
     const pane = screen.getByRole("region", { name: "the fight in 3D" });
     const frame = within(pane).getByTitle("the fight in 3D, on outside.wiki") as HTMLIFrameElement;
     expect(frame).toHaveAttribute("src", `https://outside.wiki/sburb/fight/${QUICK_NEX}?embed=1&t=25`);
@@ -117,12 +115,26 @@ describe("the study", () => {
 
     act(() => void fireEvent.keyDown(window, { key: "3" }));
     expect(screen.queryByRole("region", { name: "the fight in 3D" })).toBeNull();
+    expect(document.querySelector("iframe")).toBeNull();
     expect(onThree).toHaveBeenLastCalledWith(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "3D here" }));
+    expect(onThree).toHaveBeenLastCalledWith(true);
+    expect(screen.getByRole("region", { name: "the fight in 3D" })).toBeInTheDocument();
   });
 
-  it("says why there's no 3D view when the relay doesn't have the fight for everyone", async () => {
+  it("makes no frame when the address has the 3D view closed", async () => {
+    const s = study(await fixture("nexFast"));
+    render(<Study study={s} channel="sburb" id={QUICK_NEX} three={false} />);
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(screen.getByRole("button", { name: "3D here" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("starts without the 3D view when the relay doesn't have the fight for everyone, and says why when asked", async () => {
     const s = study(await fixture("nexFast"));
     render(<Study study={s} channel="sburb" id={QUICK_NEX} three relayHasIt={false} />);
+    expect(screen.queryByRole("region", { name: "the fight in 3D" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "3D here" }));
     const pane = screen.getByRole("region", { name: "the fight in 3D" });
     expect(within(pane).getByText(/can't show this fight in 3D/)).toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();

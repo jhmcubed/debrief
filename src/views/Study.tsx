@@ -65,7 +65,9 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
   useEffect(() => () => tl.dispose(), [tl]);
   const lanes = useMemo(() => fightLanes(study), [study]);
   const jump = useMemo(() => jumps(study), [study]);
-  const [open3d, setOpen3d] = useState(!!three);
+  // (open from the start when the address has it open, as it does unless it says 3d=0, and outside.wiki can show the
+  // fight; one it can't starts closed, and "3D here" says why)
+  const [open3d, setOpen3d] = useState(!!three && relayHasIt !== false);
   const [picking, setPicking] = useState(false);
   const show3d = useCallback(
     (open: boolean) => {

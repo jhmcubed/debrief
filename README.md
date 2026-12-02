@@ -14,7 +14,7 @@ everyone's times, your trend, where you stood and how long each phase took, kill
 [a slow one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180),
 [a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw),
 [every Nex kill of sburb's](https://debrief.outside.wiki/?b=nex&p=sburb),
-[Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1) or
+[Mad Angel](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45) or
 [the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
 
 ![Debrief on a slow Nex kill: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.gif)
@@ -37,9 +37,10 @@ everyone's times, your trend, where you stood and how long each phase took, kill
   - your clicks.
 - **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
-- **The fight in 3D:** outside.wiki's replay in a pane above the timeline, on the playhead. Scrub, step or play in
-  Debrief and it follows; drag its own trace or press its play and Debrief follows it. It needs the fight to be on
-  outside.wiki for everyone: a private fight, or one the relay has let go, opens without it.
+- **The fight in 3D:** outside.wiki's replay in a pane above the timeline, open from the start, on the playhead.
+  Scrub, step or play in Debrief and it follows; drag its own trace or press its play and Debrief follows it. Close it
+  (or press `3`) and the address keeps it closed. It needs the fight to be on outside.wiki for everyone: a private
+  fight, or one the relay has let go, opens without it, and "3D here" says why.
 - **Two kills, side by side:** pick another kill of the same boss (the page's best in one click, any of the page's
   kills, or any fight's address) and Debrief lines the two up wherever both reached the same point: the game's timer
   starting, each phase the boss calls (Nex's nine, read from what she shouts), each of a raid's rooms, the kill. Then:
@@ -58,8 +59,8 @@ everyone's times, your trend, where you stood and how long each phase took, kill
     - how long each phase took in every kill (a dot a kill, the median a bar);
     - for one phase, what the boss did from the moment it began, kill by kill. Each phase's own commonest moves are in
       colour, and an animation keeps its colour in every phase it leads.
-- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, with `&vs=<page>/<fight>` for a
-  compare, and `?b=<boss>&p=<page>` for a boss (`?b=` alone lists every one), so any view is a link. Another link
+- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>` (and `&3d=0` with the 3D view
+  closed), with `&vs=<page>/<fight>` for a compare, and `?b=<boss>&p=<page>` for a boss (`?b=` alone lists every one), so any view is a link. Another link
   opens the same tick on outside.wiki itself, and outside.wiki's fight pages link back: a fight others can open has
   **study this fight** over it, which opens it here at the tick it's on.
 - **Keys:**
@@ -159,7 +160,8 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   - What a person does inside it comes back: its trace, its play and its pause. The replay's answers to Debrief's
     own commands are told apart from those, so nothing echoes.
 
-  The frame is only made when the pane is opened: the 3D view fetches the game's files the first time.
+  The frame is made only while the pane is open, as it is from the start unless the address says `3d=0`. The first
+  time, the 3D view fetches the game's files; outside.wiki keeps them after.
 - **A compare is one timeline with two clocks.** [`src/analysis/align.ts`](src/analysis/align.ts) finds the points
   both kills reached and keeps the longest run that goes forward in both; between them, time maps in straight lines,
   both ways. [`src/timeline/warp.ts`](src/timeline/warp.ts) then draws any lane on another clock: it hands the lane a
@@ -190,7 +192,7 @@ The goals were: the longest public fight (9,775 ticks) read in under 2 seconds, 
 second with ten lanes, and the first fight on screen within a second of its download. Measured with
 [`scripts/perf.mjs`](scripts/perf.mjs) in headless Edge on an Intel i9-14900K, against the production build (the read
 alone runs the dev server's modules), with each recording coming from the relay over a home connection. The ranges
-span two runs of each.
+span two or three runs of each; the last runs had the 3D view open, as it is by default.
 
 | | sburb's quick Nex | sburb's raid | the longest public fight |
 |---|---|---|---|
@@ -198,22 +200,23 @@ span two runs of each.
 | recording, gzipped | 0.27 MB | 3.4 MB | 5.8 MB |
 | read in the worker, from memory (median of 5) | 25–37 ms | 235–313 ms | 264–435 ms |
 | studied: every number on the page | under 1 ms | 4–5 ms | 1–2 ms |
-| downloaded | 0.22–0.46 s | 0.29–0.73 s | 0.54–0.75 s |
-| the timeline drawn, after the download's last byte | 12–35 ms | 117–327 ms | 38–251 ms |
-| the timeline drawn, from opening the address | 0.29–0.55 s | 0.63–0.89 s | 0.69–1.03 s |
+| downloaded | 0.22–0.56 s | 0.29–0.73 s | 0.39–0.75 s |
+| the timeline drawn, after the download's last byte | 11–35 ms | 57–327 ms | 38–251 ms |
+| the timeline drawn, from opening the address | 0.29–0.61 s | 0.62–0.89 s | 0.53–1.03 s |
 
 - **Reading** the longest fight takes under half a second, a quarter of the goal.
 - **After the last byte** there is less left to do than a whole read: the worker reads the fight as it downloads, so
-  by then most of it has been read.
+  by then most of it has been read. The 3D view's frame is made once the fight is read and doesn't hold the timeline
+  up.
 - **Panning and zooming:** a wheel step every frame for 600 frames, on the raid (12 lanes) and the longest fight (11).
-  Every frame came on time (6.1 ms apart, the rate headless Edge draws at here) and none was slower than 60 fps. A
-  step is the wheel handler, the store and every lane redrawn: at the median 0.4 ms panning and 0.7–1.1 ms zooming,
-  and 6.7 ms at the slowest.
+  Frames came 6.1 ms apart, the rate headless Edge draws at here. With the 3D view closed none was slower than
+  60 fps; with it opening its scene beside the timeline, one in 1,200 was. A step is the wheel handler, the store and
+  every lane redrawn: at the median 0.3–0.4 ms panning and 0.5–1.1 ms zooming, and 6.7 ms at the slowest.
 - **In Node,** `npm run bench` reads and studies four of sburb's fights from the tests' copies in 8–36 ms each.
 
 ## Tests
 
-`npm test` runs 92 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 93 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -251,10 +254,10 @@ span two runs of each.
   - its answer to an earlier seek isn't taken for a person's doing.
 - **The views:**
   - the front page against a fake relay;
-  - the study's keys, filters, 3D link and 3D pane (opened only when asked, on the playhead, following a message
-    from the frame);
+  - the study's keys, filters, 3D link and 3D pane (open from the start on the playhead, following a message from
+    the frame, and no frame at all once it's closed or the address says `3d=0`);
   - the app falling back to the site's own copy of a fight the relay doesn't have;
-  - the 3D pane saying why it can't open such a fight.
+  - the 3D pane starting closed for such a fight, and saying why when it's asked for.
 
 CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed
 to Cloudflare Pages, so a red build never ships.
