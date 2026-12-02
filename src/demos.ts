@@ -1,0 +1,48 @@
+/**
+ * The fights the front page opens on: sburb's own (outside.wiki/sburb). The Fractured Archive is kept on their page for
+ * good; the Nex kills aren't, so copies of them ship with the site (public/demo) and are read from there once the
+ * relay has let them go.
+ */
+export interface Demo {
+  channel: string;
+  id: string;
+  title: string;
+  note: string;
+  /** a copy of the recording at public/demo/<channel>-<id>.jsonl.gz */
+  bundled: boolean;
+}
+
+export const DEMOS: Demo[] = [
+  {
+    channel: "sburb",
+    id: "m1jV6hHBoE1b-RtMsZt66g",
+    title: "Nex, a quick kill",
+    note: "0:58.80 with a twisted bow, in a big team",
+    bundled: true,
+  },
+  {
+    channel: "sburb",
+    id: "uBiIMn2U-balKiow4qAnmw",
+    title: "Nex, a slow kill",
+    note: "2:23.40: where did the time go?",
+    bundled: true,
+  },
+  {
+    channel: "sburb",
+    id: "UV0R_qgP1joM_F9P72cpAw",
+    title: "The Fractured Archive",
+    note: "a three-player raid, every boss a split, 28:28.80",
+    bundled: false,
+  },
+  {
+    channel: "sburb",
+    id: "uHlUXPpYLOT_ekdjGyGP2A",
+    title: "Mad Angel",
+    note: "1:19.20, soulreaper axe and an elder maul",
+    bundled: true,
+  },
+];
+
+export const bundledUrl = (d: { channel: string; id: string }) => `demo/${d.channel}-${d.id}.jsonl.gz`;
+
+export const demoOf = (channel: string, id: string) => DEMOS.find((d) => d.channel === channel && d.id === id) ?? null;

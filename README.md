@@ -1,0 +1,143 @@
+# debrief ✼
+
+**A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
+
+[outside.wiki](https://outside.wiki)'s replays are for *watching* a fight. Debrief is for *studying* one. It names every
+attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
+damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
+link.
+
+**[debrief.pages.dev](https://debrief.pages.dev)**. Try it on
+[a quick Nex kill](https://debrief.pages.dev/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
+[a slow one](https://debrief.pages.dev/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180) or
+[a 28-minute, three-player raid](https://debrief.pages.dev/?f=sburb/UV0R_qgP1joM_F9P72cpAw).
+
+![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
+
+## What it shows
+
+- **The fight in numbers:**
+  - the kill time and personal best, read from the game's own chat lines;
+  - attacks by name;
+  - lost ticks;
+  - damage dealt and taken;
+  - a raid's rooms as splits.
+- **The timeline,** one lane each for:
+  - each foe's life and health;
+  - the boss's animations, coloured by id;
+  - your attacks (specials in amber, guesses faded);
+  - each tick's state (attacking, cooling down, lost, nothing to hit);
+  - damage dealt, damage taken;
+  - hitpoints, prayer and overheads;
+  - your clicks.
+- **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
+- **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
+- **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>`, so any view is a link. Another link
+  opens the same tick in 3D on outside.wiki.
+- **Keys:**
+
+  | key | does |
+  |---|---|
+  | space | play |
+  | ← → | one tick (shift: ten) |
+  | `[` `]` | speed |
+  | `+` `−` | zoom |
+  | `n` / `p` | next / last stretch of lost ticks |
+  | `d` | the 20 ticks before you died |
+  | `0` | the whole fight |
+
+## What the numbers mean (and don't)
+
+- **An attack** is the start of an attack animation: either an `anim` line from the recorder, or the animation's frame
+  starting over in the per-tick snapshots (a weapon that repeats its animation writes no new line). It is named from
+  [Blert](https://blert.io)'s attack table by the worn weapon *and* the animation. When only one of the two matches,
+  the attack is marked `(?)`. When only the animation is known, it takes Blert's own "unknown" entry, which has no
+  cooldown, so no tick is counted lost on a guess.
+- **A lost tick** is one where all of these hold:
+  - your weapon was ready (its cooldown had passed);
+  - you were alive;
+  - your target was an NPC in sight with health left;
+  - no attack began.
+
+  Counting stops at a split's edge or a death. A ready tick with nothing to hit is told apart and not counted.
+- **Damage** is what the hitsplats say, and only the kinds that take hitpoints. A shield's cyan hitsplats and drains
+  are left out (a cyan max hit can read 7610). In a crowd the game shows only a few hitsplats at once, so damage is a
+  floor, not a total.
+
+## How it's built
+
+React 19 and TypeScript (strict), built with Vite. There are no runtime dependencies besides React.
+
+```
+relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStream → line splitter → FightBuilder
+                                                                              │ typed-array columns,
+                                                                              ▼ transferred, not copied
+                      analysis (pure functions): kill times · attacks · lost ticks · damage · the log
+                                                                              │
+                      timeline store (useSyncExternalStore) ◀── keys, pointer, wheel, the address
+                        ├─ canvas lanes, redrawn imperatively when the view moves
+                        ├─ one overlay canvas for the playhead, the pointer and the selection
+                        └─ React for the panels that show the playhead's tick; a virtualized log
+```
+
+- **Recordings stream through a Web Worker.** A recording is gzipped JSON Lines, a line per event, and a long raid
+  runs to tens of megabytes unzipped. The worker unzips and reads it as it downloads. It skips the event kinds Debrief
+  doesn't read before paying for `JSON.parse`, builds columns (`Int16Array`, `Uint32Array` prayer bitmasks and so on)
+  and hands their buffers back to the page without copying them. Reading and studying a fight takes 9–18 ms in Node
+  for sburb's fights (`npm run bench`).
+- **The timeline knows nothing about RuneScape.** [`src/timeline`](src/timeline) is a store of the playhead, view,
+  rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick states and rows.
+  Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane redrawn. A test
+  holds it to that.
+- **Kill times are the game's own:** a TypeScript port of outside.wiki's reader, itself after RuneLite's
+  ChatCommandsPlugin. It is tested on the game's real lines, including a raid with two attempts.
+- **It reads public fights straight from outside.wiki's relay.** That needs no backend of its own. The demo fights
+  also ship with the site, so they still open after the relay trims them (it keeps a fight 30 days).
+
+```
+src/
+  recording/   the format's lines, the Fight model and its builder, the streaming parse, the worker
+  analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), study (all of it, once)
+  timeline/    the store, the lane kinds, the Timeline component, keys, a virtual list
+  views/       the front page, the study, the fight's lanes
+  data/        Blert's attack definitions, trimmed
+```
+
+## Tests
+
+`npm test` runs 54 tests in jsdom with Vitest and Testing Library:
+
+- **The rules:** small recordings written by hand pin down every rule above. Examples: an attack found from the pose
+  alone; a special found from the bar dropping; lost ticks stopping at a death or a split's edge; a shield hit kept
+  out of damage.
+- **Real fights:** sburb's own recorded fights check the numbers, such as Nex in 0:58.80 with 12 twisted bow shots,
+  and Mad Angel with an elder maul special and then 24 soulreaper axe hits without a tick lost. They also check that
+  the lanes, the totals and the log agree.
+- **Kill times:** checked against the game's own lines, including the Fractured Archive's two attempts.
+- **The timeline:** the store's zoom, pan, clamp and playback, and the address round trip. It also proves that 300
+  moves of the playhead and pointer cause no React render and no lane redraw.
+- **The views:**
+  - the front page against a fake relay;
+  - the study's keys, filters and 3D link;
+  - the app falling back to the site's own copy of a fight the relay has let go.
+
+CI runs the typecheck, the tests and the build on every push.
+
+## Running it
+
+```sh
+npm ci
+npm run dev        # http://localhost:5173
+npm test
+npm run build      # dist/, a static site
+npm run bench      # read-and-study timings
+```
+
+## Credits
+
+Fights are recorded by the [Outside plugin](https://github.com/jhmcubed/outside-plugin) for RuneLite and served by
+outside.wiki. Attack definitions come from [Blert](https://github.com/blert-io/protos) (MIT). The kill-time reader
+follows RuneLite's ChatCommandsPlugin (BSD-2). See [THIRD_PARTY.md](THIRD_PARTY.md).
+
+Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. Not
+endorsed by or affiliated with Jagex.
