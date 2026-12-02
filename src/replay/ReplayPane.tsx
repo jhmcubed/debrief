@@ -7,7 +7,7 @@ export interface ReplayPaneProps {
   tl: Timeline;
   channel: string;
   id: string;
-  /** whether the relay still has the fight (outside.wiki can't show one it has let go) */
+  /** whether the relay has the fight for everyone (outside.wiki can't show one it has let go, or a private one) */
   relayHasIt?: boolean;
   onClose(): void;
 }
@@ -45,7 +45,7 @@ export function ReplayPane({ tl, channel, id, relayHasIt = true, onClose }: Repl
               ? "outside.wiki's replay, on the playhead · esc inside it gives the keys back"
               : status === "opening"
                 ? "opening the scene… the first time, outside.wiki fetches the game's files"
-                : "outside.wiki hasn't opened it yet: it may have let this fight go"}
+                : "outside.wiki hasn't opened it yet: it may not have this fight any more, or it's private"}
         </span>
         <button className="chip replay-close" onClick={onClose}>
           close
@@ -57,8 +57,8 @@ export function ReplayPane({ tl, channel, id, relayHasIt = true, onClose }: Repl
         </div>
       ) : (
         <p className="note">
-          The relay has let this fight go (it keeps a fight 30 days unless it's kept), so outside.wiki can't show it in 3D any more. Debrief is reading
-          its own copy.
+          outside.wiki can't show this fight in 3D: the relay doesn't have it for everyone (it keeps a fight 30 days unless it's kept, and a private one
+          only for its own player). Debrief is reading its own copy.
         </p>
       )}
     </section>

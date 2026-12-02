@@ -30,7 +30,7 @@ export default function App() {
     window.scrollTo(0, 0);
   }, []);
 
-  // A fight: fetched and read in the worker. A demo the relay has let go of comes from the site's own copy.
+  // A fight: fetched and read in the worker. A demo the relay doesn't have for everyone comes from the site's own copy.
   // (Keyed on the fight alone: the playhead and the view moving mustn't fetch it again.)
   useEffect(() => {
     if (!route.fight) {
@@ -105,7 +105,7 @@ export default function App() {
       ) : loading.state === "error" ? (
         <div className="panel">
           <p className="error">this fight couldn't be read: {loading.message}.</p>
-          <p className="note">It may have been taken down or trimmed from its page (fights go after 30 days unless kept).</p>
+          <p className="note">It may have been taken down, made private, or trimmed from its page (fights go after 30 days unless kept).</p>
         </div>
       ) : (
         <Study

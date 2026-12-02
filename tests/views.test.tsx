@@ -120,11 +120,11 @@ describe("the study", () => {
     expect(onThree).toHaveBeenLastCalledWith(false);
   });
 
-  it("says why there's no 3D view when the relay has let the fight go", async () => {
+  it("says why there's no 3D view when the relay doesn't have the fight for everyone", async () => {
     const s = study(await fixture("nexFast"));
     render(<Study study={s} channel="sburb" id={QUICK_NEX} three relayHasIt={false} />);
     const pane = screen.getByRole("region", { name: "the fight in 3D" });
-    expect(within(pane).getByText(/can't show it in 3D any more/)).toBeInTheDocument();
+    expect(within(pane).getByText(/can't show this fight in 3D/)).toBeInTheDocument();
     expect(document.querySelector("iframe")).toBeNull();
   });
 

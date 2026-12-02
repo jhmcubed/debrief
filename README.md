@@ -7,10 +7,11 @@ attack from the weapon and its animation, finds the ticks when your weapon was r
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
 link, with outside.wiki's own 3D replay beside it, following the playhead.
 
-**[debrief-3i2.pages.dev](https://debrief-3i2.pages.dev)**. Try it on
-[a quick Nex kill](https://debrief-3i2.pages.dev/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
-[a slow one](https://debrief-3i2.pages.dev/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180) or
-[a 28-minute, three-player raid](https://debrief-3i2.pages.dev/?f=sburb/UV0R_qgP1joM_F9P72cpAw).
+**[debrief.outside.wiki](https://debrief.outside.wiki)**. Try it on
+[a quick Nex kill](https://debrief.outside.wiki/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
+[a slow one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180),
+[a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw) or
+[Mad Angel, with the 3D view open](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45&3d=1).
 
 ![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
 
@@ -33,7 +34,8 @@ link, with outside.wiki's own 3D replay beside it, following the playhead.
 - **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
 - **The fight in 3D:** outside.wiki's replay in a pane above the timeline, on the playhead. Scrub, step or play in
-  Debrief and it follows; drag its own trace or press its play and Debrief follows it.
+  Debrief and it follows; drag its own trace or press its play and Debrief follows it. It needs the fight to be on
+  outside.wiki for everyone: a private fight, or one the relay has let go, opens without it.
 - **Everything is in the address:** `?f=<page>/<fight>&t=<tick>&z=<from>-<to>&3d=1`, so any view is a link. Another
   link opens the same tick on outside.wiki itself.
 - **Keys:**
@@ -49,7 +51,7 @@ link, with outside.wiki's own 3D replay beside it, following the playhead.
   | `0` | the whole fight |
   | `3` | the 3D view (Escape inside it gives the keys back) |
 
-![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick between the controls and the timeline](docs/3d.jpg)
+![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick, the whole team at Nex, between the controls and the timeline](docs/3d.jpg)
 
 ## What the numbers mean (and don't)
 
@@ -118,7 +120,8 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
 
   The frame is only made when the pane is opened: the 3D view fetches the game's files the first time.
 - **It reads public fights straight from outside.wiki's relay.** That needs no backend of its own. The demo fights
-  also ship with the site, so they still open after the relay trims them (it keeps a fight 30 days).
+  also ship with the site, so they still open when the relay doesn't have them for everyone (it keeps a fight 30 days
+  unless it's kept, and a private one only for its own player).
 
 ```
 src/
@@ -156,7 +159,8 @@ src/
   - the front page against a fake relay;
   - the study's keys, filters, 3D link and 3D pane (opened only when asked, on the playhead, following a message
     from the frame);
-  - the app falling back to the site's own copy of a fight the relay has let go.
+  - the app falling back to the site's own copy of a fight the relay doesn't have;
+  - the 3D pane saying why it can't open such a fight.
 
 CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed
 to Cloudflare Pages, so a red build never ships.

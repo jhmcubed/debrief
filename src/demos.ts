@@ -1,7 +1,8 @@
 /**
- * The fights the front page opens on: sburb's own (outside.wiki/sburb). The Fractured Archive is kept on their page for
- * good; the Nex kills aren't, so copies of them ship with the site (public/demo) and are read from there once the
- * relay has let them go.
+ * The fights the front page opens on: sburb's own (outside.wiki/sburb). The Fractured Archive is kept on their page and
+ * Mad Angel is that boss's best, so outside.wiki goes on showing both, in 3D too. The Nex kills aren't kept: they leave
+ * the page after 30 days. Copies of the smaller ones ship with the site (public/demo) and are read from there when the
+ * relay doesn't have them for everyone.
  */
 export interface Demo {
   channel: string;
