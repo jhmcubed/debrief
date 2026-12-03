@@ -55,6 +55,12 @@ export function useFollow(tl: TL, onMove?: (t: number, zoom: [number, number]) =
   }, [tl, onMove]);
 }
 
+/**
+ * A phone's width (the stylesheet's own): there the 3D view starts closed, since it would put the timeline a screen
+ * down and fetch the game's files over a phone's data. "3D here" still opens it.
+ */
+const phone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 760px)").matches;
+
 export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare, onBoss }: StudyProps) {
   const f = study.fight;
   const tl = useMemo(
@@ -65,9 +71,9 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
   useEffect(() => () => tl.dispose(), [tl]);
   const lanes = useMemo(() => fightLanes(study), [study]);
   const jump = useMemo(() => jumps(study), [study]);
-  // (open from the start when the address has it open, as it does unless it says 3d=0, and outside.wiki can show the
-  // fight; one it can't starts closed, and "3D here" says why)
-  const [open3d, setOpen3d] = useState(!!three && relayHasIt !== false);
+  // (open from the start when the address has it open, as it does unless it says 3d=0, outside.wiki can show the
+  // fight, and the screen isn't a phone's; one it can't show starts closed, and "3D here" says why)
+  const [open3d, setOpen3d] = useState(() => !!three && relayHasIt !== false && !phone());
   const [picking, setPicking] = useState(false);
   const show3d = useCallback(
     (open: boolean) => {

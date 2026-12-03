@@ -87,6 +87,15 @@ describe("the study", () => {
     act(() => void fireEvent.keyDown(window, { key: "n" }));
     const firstLost = Array.from(s.lost.state).findIndex((x, t) => t > 10 && x === 3);
     expect(watch).toHaveAttribute("href", expect.stringMatching(new RegExp(`\\?t=${firstLost}$`)));
+
+    // End and Home: the ends of the fight, with the page kept where it is (not scrolled to its bottom or top)
+    let scrolled = true;
+    act(() => void (scrolled = fireEvent.keyDown(window, { key: "End" })));
+    expect(scrolled).toBe(false);
+    expect(Number(/t=(\d+)$/.exec(watch.getAttribute("href")!)![1])).toBeGreaterThan(firstLost);
+    act(() => void (scrolled = fireEvent.keyDown(window, { key: "Home" })));
+    expect(scrolled).toBe(false);
+    expect(watch).toHaveAttribute("href", expect.stringMatching(/\?t=0$/));
   });
 
   it("opens with the 3D view on the playhead, follows it, and closes it when asked", async () => {
@@ -121,6 +130,19 @@ describe("the study", () => {
     fireEvent.click(screen.getByRole("button", { name: "3D here" }));
     expect(onThree).toHaveBeenLastCalledWith(true);
     expect(screen.getByRole("region", { name: "the fight in 3D" })).toBeInTheDocument();
+  });
+
+  it("starts with the 3D view closed on a phone, and opens it when asked", async () => {
+    const s = study(await fixture("nexFast"));
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q === "(max-width: 760px)", media: q, addEventListener() {}, removeEventListener() {} }));
+    try {
+      render(<Study study={s} channel="sburb" id={QUICK_NEX} three />);
+      expect(document.querySelector("iframe")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "3D here" }));
+      expect(screen.getByRole("region", { name: "the fight in 3D" })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("makes no frame when the address has the 3D view closed", async () => {

@@ -1,19 +1,20 @@
 import { OUTSIDE } from "../relay";
-import type { Timeline } from "../timeline/store";
+import { RATES, type Timeline } from "../timeline/store";
 
 /**
  * Keeps outside.wiki's 3D replay, embedded in a frame, on Debrief's playhead. The two talk the way outside.wiki's own
  * profile talks to its replays: window messages of type "outside-replay", only from and to outside.wiki's origin.
  *
- *   to it     {cmd: "play" | "pause" | "seek", t}
- *   from it   {event: "ready" | "tick" | "ended" | "escape", t, ticks, playing}
+ *   to it     {cmd: "play" | "pause" | "seek" | "speed", t, speed}
+ *   from it   {event: "ready" | "tick" | "ended" | "escape", t, ticks, playing, speed}
  *             ready once the fight is open and the 3D scene has come; tick a few times a second while it plays, and
- *             once after a jump
+ *             once after a jump. speed is outside.wiki's from 12/03/2026: a replay that says its speed can be told one
  *
- * Debrief's timeline leads. At 1× the replay plays on its own clock (smoother than being pushed), put right whenever
- * it drifts more than a tick, as it does while its scene is still loading. At any other speed (the replay can't be
- * told one) it's paused and moved by seeks, ten a second at most. What's done inside the frame comes back: dragging
- * its trace moves the playhead, and its own play button plays both.
+ * Debrief's timeline leads. The replay plays on its own clock (smoother than being pushed), at Debrief's speed, put
+ * right whenever it drifts more than a tick's worth (a tick at 1×, four at 4×), as it does while its scene is still
+ * loading. A replay that can't be told a speed plays on its own only at 1×; at another it's paused and moved by
+ * seeks, ten a second at most, which steps. What's done inside the frame comes back: dragging its trace moves the
+ * playhead, its own play button plays both, and a speed changed with its keys is Debrief's too.
  */
 export type ReplayStatus = "opening" | "ready" | "slow";
 
@@ -38,13 +39,15 @@ export interface ReplayMessage {
   t: number;
   ticks: number;
   playing: boolean;
+  /** what it plays at, from a replay that can be told one */
+  speed?: number;
 }
 
 /** at most this often, a seek while the playhead is dragged or played at another speed */
 export const SEEK_EVERY_MS = 100;
 /** what comes back from it this soon after a command is that command's echo, not a person's doing */
 export const ECHO_MS = 400;
-/** more than this apart while both play, and it's put right */
+/** more than this apart while both play (times the speed, above 1×), and it's put right */
 export const DRIFT_TICKS = 1;
 /** but not again this soon: a jump makes it draw a heavy frame or two, and it needs a moment to settle */
 export const SETTLE_MS = 1500;
@@ -62,14 +65,19 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
   let told = NaN;
   /** whether it's playing on its own clock, by our word or its own button */
   let itPlays = false;
+  /** whether it says its speed, and so can be told one */
+  let speaks = false;
+  /** the speed it was last told, or said it plays at */
+  let toldSpeed = 1;
   let quietUntil = 0;
   let lastSeekAt = -Infinity;
   let lastFixAt = -Infinity;
   let playSentAt = -Infinity;
   let seekTimer = 0;
-  /** the playhead when last seen, and when that was */
+  /** the playhead when last seen, when that was, and the speed it was moving at */
   let prevT = tl.get().t;
   let prevAt = now();
+  let prevRate = tl.get().rate;
   /** while the playhead is moved to follow it, so the move isn't sent back */
   let applying = false;
   const apply = (fn: () => void) => {
@@ -81,15 +89,15 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
     }
   };
 
-  const post = (cmd: "play" | "pause" | "seek", t?: number) => {
+  const post = (cmd: "play" | "pause" | "seek" | "speed", extra?: { t?: number; speed?: number }) => {
     const w = o.target();
     if (!w) return;
-    w.postMessage(t == null ? { type: "outside-replay", cmd } : { type: "outside-replay", cmd, t }, origin);
+    w.postMessage({ type: "outside-replay", cmd, ...extra }, origin);
     quietUntil = now() + ECHO_MS;
     if (cmd === "play") playSentAt = now();
   };
   const seek = (t: number) => {
-    post("seek", t);
+    post("seek", { t });
     told = t;
     lastSeekAt = now();
   };
@@ -103,9 +111,15 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
       if (ready && !following() && Math.abs(t - told) > 0.01) seek(t);
     }, wait);
   };
+  /** whether it plays along on its own clock: at any speed it can be told, else only at 1× */
   const following = () => {
     const s = tl.get();
-    return s.playing && s.rate === 1;
+    return s.playing && (s.rate === 1 || speaks);
+  };
+  const speedTo = (rate: number) => {
+    if (!speaks || rate === toldSpeed) return;
+    post("speed", { speed: rate });
+    toldSpeed = rate;
   };
   /**
    * Where the playhead is by the clock. While it plays, the store moves once a frame, and a frame can come late (a
@@ -113,7 +127,8 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
    */
   const playhead = () => {
     const s = tl.get();
-    return s.playing ? prevT + ((now() - prevAt) / tl.unitMs) * s.rate : s.t;
+    // (at the speed it was moving at since: one just chosen doesn't reach back)
+    return s.playing ? prevT + ((now() - prevAt) / tl.unitMs) * prevRate : s.t;
   };
 
   const sync = () => {
@@ -121,10 +136,12 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
     const jumped = Math.abs(s.t - playhead()) > 0.5;
     prevT = s.t;
     prevAt = now();
+    prevRate = s.rate;
     if (!ready || applying) return;
     const follow = following();
     if (follow !== itPlays) {
       if (follow) {
+        speedTo(s.rate);
         // (no jump when it's already there: a jump costs it a heavy frame)
         if (!(Math.abs(s.t - told) <= 0.05)) seek(s.t);
         post("play");
@@ -134,7 +151,8 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
       return;
     }
     if (follow) {
-      // (a click on the timeline while both play: it jumps too, not waiting to be found adrift)
+      // (a new speed while both play; a click on the timeline: it jumps too, not waiting to be found adrift)
+      speedTo(s.rate);
       if (jumped) seek(s.t);
       return;
     }
@@ -146,14 +164,18 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
     if (!w || e.source !== w || e.origin !== origin) return;
     const d = e.data as Partial<ReplayMessage> | null;
     if (!d || d.type !== "outside-replay" || typeof d.event !== "string") return;
+    const said = typeof d.speed === "number" && RATES.includes(d.speed) ? d.speed : null;
+    if (said != null) speaks = true;
     if (d.event === "ready") {
       ready = true;
       clearTimeout(patience);
       o.onStatus?.("ready");
       told = NaN;
       itPlays = false;
+      toldSpeed = said ?? 1;
       seek(tl.get().t);
       if (following()) {
+        speedTo(tl.get().rate);
         post("play");
         itPlays = true;
       }
@@ -176,7 +198,11 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
           tl.pause();
           tl.seek(at);
         });
-      } else if (following() && Math.abs(at - playhead()) > DRIFT_TICKS && !echo && now() - lastFixAt > SETTLE_MS) {
+      } else if (said != null && said !== toldSpeed && !echo) {
+        // its speed changed with its own keys: so is Debrief's
+        toldSpeed = said;
+        apply(() => tl.set({ rate: said }));
+      } else if (following() && Math.abs(at - playhead()) > DRIFT_TICKS * Math.max(1, s.rate) && !echo && now() - lastFixAt > SETTLE_MS) {
         lastFixAt = now();
         seek(playhead());
       }
@@ -184,11 +210,12 @@ export function bridgeReplay(o: ReplayBridgeOptions): () => void {
     }
     if (echo) return;
     if (d.playing && !s.playing) {
-      // played with its own button: Debrief plays along, from its tick, at 1×
+      // played with its own button: Debrief plays along, from its tick, at its speed (1× if it can't say)
       told = at;
       itPlays = true;
+      toldSpeed = said ?? 1;
       apply(() => {
-        tl.set({ rate: 1, t: at });
+        tl.set({ rate: said ?? 1, t: at });
         tl.play();
       });
     } else if (!d.playing && Math.abs(at - s.t) > 0.05) {

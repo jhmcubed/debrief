@@ -2,7 +2,8 @@ import { bridgeReplay, ECHO_MS, SEEK_EVERY_MS, SETTLE_MS } from "../src/replay/b
 import { embedUrl, OUTSIDE } from "../src/relay";
 import { createTimeline } from "../src/timeline/store";
 
-const msg = (event: string, t = 0, playing = false) => ({ type: "outside-replay", event, t, ticks: 100, playing });
+/** a message from the replay; with a speed, it's one that can be told one (outside.wiki from 12/03/2026) */
+const msg = (event: string, t = 0, playing = false, speed?: number) => ({ type: "outside-replay", event, t, ticks: 100, playing, ...(speed != null ? { speed } : {}) });
 
 /** The page's window, as far as the bridge sees it: something to hear messages on. */
 function fakeHost() {
@@ -37,7 +38,7 @@ function setup(at = 0) {
     sent() {
       const out = frame.postMessage.mock.calls.map(([m, origin]) => {
         expect(origin).toBe(OUTSIDE);
-        return m.cmd + (m.t != null ? " " + Math.round(m.t * 100) / 100 : "");
+        return m.cmd + (m.t != null ? " " + Math.round(m.t * 100) / 100 : "") + (m.speed != null ? " " + m.speed : "");
       });
       frame.postMessage.mockClear();
       return out;
@@ -138,7 +139,7 @@ describe("the 3D view's bridge", () => {
     expect(b.sent()).toEqual(["pause"]);
   });
 
-  it("at another speed keeps it paused and moves it by seeks", () => {
+  it("at another speed keeps a replay that can't be told one paused, and moves it by seeks", () => {
     const b = setup();
     b.from(msg("ready"));
     b.sent();
@@ -156,6 +157,58 @@ describe("the 3D view's bridge", () => {
     // and to 1× while playing: it plays on its own from there
     b.tl.set({ rate: 1 });
     expect(b.sent()).toEqual(["play"]);
+  });
+
+  it("at 2× and 4× tells a replay that can take a speed, and lets it play on its own clock", () => {
+    const b = setup(10);
+    b.from(msg("ready", 10, false, 1));
+    expect(b.sent()).toEqual(["seek 10"]);
+    vi.advanceTimersByTime(SEEK_EVERY_MS);
+    b.tl.set({ rate: 2 });
+    b.tl.play();
+    expect(b.sent()).toEqual(["speed 2", "play"]);
+
+    // both clocks running together (the playhead moving with the clock, at 2×): no seeks at all
+    for (let k = 1; k <= 6; k++) {
+      vi.advanceTimersByTime(SEEK_EVERY_MS);
+      b.tl.set({ t: 10 + (k * SEEK_EVERY_MS * 2) / 600 });
+    }
+    expect(b.sent()).toEqual([]);
+
+    // 4× while playing: told, and still left to play
+    b.tl.set({ rate: 4 });
+    expect(b.sent()).toEqual(["speed 4"]);
+
+    // adrift is a tick's worth times the speed: the playhead is at 14.67 by the clock; two and a half behind at 4× is
+    // near enough, six isn't
+    vi.advanceTimersByTime(ECHO_MS);
+    b.from(msg("tick", 12.2, true, 4));
+    expect(b.sent()).toEqual([]);
+    b.from(msg("tick", 8, true, 4));
+    expect(b.sent()).toEqual(["seek 14.67"]);
+
+    b.tl.pause();
+    expect(b.sent()).toEqual(["pause", "seek 12"]);
+  });
+
+  it("takes a speed changed inside it as Debrief's, and plays along with its own play at its speed", () => {
+    const b = setup(5);
+    b.from(msg("ready", 5, false, 1));
+    vi.advanceTimersByTime(ECHO_MS + 1);
+    b.sent();
+
+    // its play button, at 2× (its keys set it): Debrief plays from its tick at 2×
+    b.from(msg("tick", 6, true, 2));
+    expect(b.tl.get()).toMatchObject({ t: 6, playing: true, rate: 2 });
+    // its ] key while both play: 4× here too
+    b.from(msg("tick", 6.5, true, 4));
+    expect(b.tl.get().rate).toBe(4);
+    // a speed Debrief hasn't got isn't taken
+    b.from(msg("tick", 7, true, 3));
+    expect(b.tl.get().rate).toBe(4);
+    // none of it told back
+    vi.advanceTimersByTime(1000);
+    expect(b.sent()).toEqual([]);
   });
 
   it("brings back what's done inside it: a drag on its trace, its play and its pause", () => {

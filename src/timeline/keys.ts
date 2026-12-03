@@ -54,10 +54,12 @@ export function useTimelineKeys(tl: Timeline | null, extra: KeyMap = {}): void {
           tl.set({ rate: RATES[Math.max(0, RATES.indexOf(s.rate) - 1)] ?? 1 });
           break;
         case "Home":
+          e.preventDefault();
           tl.seek(0);
           tl.reveal(0);
           break;
         case "End":
+          e.preventDefault();
           tl.seek(tl.length);
           tl.reveal(tl.length);
           break;

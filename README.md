@@ -17,7 +17,7 @@ everyone's times, your trend, where you stood and how long each phase took, kill
 [Mad Angel](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45) or
 [the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
 
-![Debrief on a slow Nex kill: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.gif)
+![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
 ## What it shows
 
@@ -39,8 +39,9 @@ everyone's times, your trend, where you stood and how long each phase took, kill
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
 - **The fight in 3D:** outside.wiki's replay in a pane above the timeline, open from the start, on the playhead.
   Scrub, step or play in Debrief and it follows; drag its own trace or press its play and Debrief follows it. Close it
-  (or press `3`) and the address keeps it closed. It needs the fight to be on outside.wiki for everyone: a private
-  fight, or one the relay has let go, opens without it, and "3D here" says why.
+  (or press `3`) and the address keeps it closed. On a phone it starts closed: open, it would push the timeline a
+  screen down and fetch the game's files over a phone's data. It needs the fight to be on outside.wiki for everyone:
+  a private fight, or one the relay has let go, opens without it, and "3D here" says why.
 - **Two kills, side by side:** pick another kill of the same boss (the page's best in one click, any of the page's
   kills, or any fight's address) and Debrief lines the two up wherever both reached the same point: the game's timer
   starting, each phase the boss calls (Nex's nine, read from what she shouts), each of a raid's rooms, the kill. Then:
@@ -78,13 +79,11 @@ everyone's times, your trend, where you stood and how long each phase took, kill
   | `c` | compare with another kill |
   | `s` | swap A and B (in a compare) |
 
-![A slow Nex kill in Debrief: the summary, the timeline's lanes zoomed to a minute of the fight, what was true at the playhead, and the tick log](docs/study.png)
+![A slow Nex kill in Debrief as its link opens it, a minute in: the summary; outside.wiki's 3D replay of the same tick, the team among the Blood Reavers; the timeline's lanes zoomed to a minute of the fight; what was true at the playhead; and the tick log, where a Blood Reaver has just died](docs/study.jpg)
 
 ![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
 
 ![sburb's Nex kills read together. At the top, their 18 recorded times in order, the quickest so far stepping down to 1:06.60 above the game's own PB of 0:48.60. Below it, 20 recordings read: a heatmap of where they stood around Nex, each phase's length in every kill with blood the most spread out, and what Nex did in blood kill by kill, its attacks coming every few seconds](docs/boss.png)
-
-![The quick Nex kill at tick 42 with the 3D view open: outside.wiki's replay of the same tick, the whole team at Nex, between the controls and the timeline](docs/3d.jpg)
 
 ## What the numbers mean (and don't)
 
@@ -151,14 +150,16 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
 - **Kill times are the game's own:** a TypeScript port of outside.wiki's reader, itself after RuneLite's
   ChatCommandsPlugin. It is tested on the game's real lines, including a raid with two attempts.
 - **The 3D view is outside.wiki's own replay, in a frame, kept in step by messages.** [`src/replay/bridge.ts`](src/replay/bridge.ts)
-  speaks the protocol outside.wiki's profile uses for its replays (`play`, `pause` and `seek` in; `ready` and `tick`
-  out), with outside.wiki's origin only, both ways. Debrief's timeline leads:
-  - At 1× the replay plays on its own clock, which is smoother than being pushed. It's put right when it drifts more
-    than a tick from where the playhead is *by the clock* (a page busy for a moment draws a late frame; that's not a
-    jump), then given a moment to settle.
-  - At any other speed (the protocol has no speed) it's paused and moved by seeks, ten a second at most.
-  - What a person does inside it comes back: its trace, its play and its pause. The replay's answers to Debrief's
-    own commands are told apart from those, so nothing echoes.
+  speaks the protocol outside.wiki's profile uses for its replays (`play`, `pause`, `seek` and `speed` in; `ready`
+  and `tick` out), with outside.wiki's origin only, both ways. Debrief's timeline leads:
+  - The replay plays on its own clock, told Debrief's speed, which is smoother than being pushed. It's put right when
+    it drifts more than a tick's worth (a tick at 1×, four at 4×) from where the playhead is *by the clock* (a page
+    busy for a moment draws a late frame; that's not a jump), then given a moment to settle.
+  - A replay that can't be told a speed (outside.wiki's before revision 69 says none) plays on its own only at 1×. At
+    another speed it's paused and moved by seeks, ten a second at most, which steps: at 4×, its clock stood still in
+    165 of 179 frames and jumped two-thirds of a tick at a time. Told the speed, it moved in every frame.
+  - What a person does inside it comes back: its trace, its play, its pause and a speed set with its keys. The
+    replay's answers to Debrief's own commands are told apart from those, so nothing echoes.
 
   The frame is made only while the pane is open, as it is from the start unless the address says `3d=0`. The first
   time, the 3D view fetches the game's files; outside.wiki keeps them after.
@@ -216,7 +217,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 93 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 96 tests in jsdom with Vitest and Testing Library:
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round
@@ -250,14 +251,17 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
   - it hears only outside.wiki's origin and its own frame;
   - a dragged playhead sends ten seeks a second at most and lands where it stopped;
   - at 1× drift is put right, but a late frame isn't taken for a jump;
+  - at 2× and 4× a replay that can take a speed is told it and left to play, with drift judged by the speed, while
+    one that can't is paused and moved by seeks; a speed set inside it becomes Debrief's;
   - a pause pressed inside it is heard even straight after a correction;
   - its answer to an earlier seek isn't taken for a person's doing.
 - **The views:**
   - the front page against a fake relay;
-  - the study's keys, filters, 3D link and 3D pane (open from the start on the playhead, following a message from
-    the frame, and no frame at all once it's closed or the address says `3d=0`);
+  - the study's keys (Home and End without scrolling the page), filters, 3D link and 3D pane (open from the start on
+    the playhead, following a message from the frame, and no frame at all once it's closed or the address says
+    `3d=0`);
   - the app falling back to the site's own copy of a fight the relay doesn't have;
-  - the 3D pane starting closed for such a fight, and saying why when it's asked for.
+  - the 3D pane starting closed for such a fight, and saying why when it's asked for, and on a phone.
 
 CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed
 to Cloudflare Pages, so a red build never ships.
