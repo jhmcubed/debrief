@@ -138,10 +138,11 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   runs to tens of megabytes unzipped. The worker unzips and reads it as it downloads. It skips the event kinds Debrief
   doesn't read before paying for `JSON.parse`, builds columns (`Int16Array`, `Uint32Array` prayer bitmasks and so on)
   and hands their buffers back to the page without copying them. [How fast that is](#how-fast) is below.
-- **The timeline knows nothing about RuneScape.** [`src/timeline`](src/timeline) is a store of the playhead, view,
-  rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick states and rows.
-  Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane redrawn. A test
-  holds it to that.
+- **The timeline knows nothing about RuneScape.** It's a package of its own,
+  [`jhmcubed/timeline`](https://github.com/jhmcubed/timeline), so that Open transmission can share it: a store of the
+  playhead, view, rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick
+  states and rows. Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane
+  redrawn. A test holds it to that.
 - **It wears the outstation's look,** as outside.wiki's fight page does: the outstation app's taupe plates, small
   buttons and pixel-star title bar, after outside.wiki's own translation of the app into CSS
   ([`src/outstation.css`](src/outstation.css)). Everything read off a fight sits in the app's dark windows, because the
@@ -165,8 +166,9 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   time, the 3D view fetches the game's files; outside.wiki keeps them after.
 - **A compare is one timeline with two clocks.** [`src/analysis/align.ts`](src/analysis/align.ts) finds the points
   both kills reached and keeps the longest run that goes forward in both; between them, time maps in straight lines,
-  both ways. [`src/timeline/warp.ts`](src/timeline/warp.ts) then draws any lane on another clock: it hands the lane a
-  view whose `x()` is A's place for each of B's ticks, so every lane kind works stretched without knowing it.
+  both ways. [The timeline's `warp.ts`](https://github.com/jhmcubed/timeline/blob/main/src/warp.ts) then draws any
+  lane on another clock: it hands the lane a view whose `x()` is A's place for each of B's ticks, so every lane kind
+  works stretched without knowing it.
 - **A boss's page reads lists first and recordings only when asked.** Every page's fights and times come from the
   relay's lists, about one request a page. The recordings are read only when someone asks, one after another, through
   the same worker, and studied with the same code as a single fight. [`src/analysis/many.ts`](src/analysis/many.ts)
@@ -181,7 +183,6 @@ src/
   recording/   the format's lines, the Fight model and its builder, the streaming parse, the worker
   analysis/    times (kill lines, splits), attacks (Blert's table), combat (lost ticks, damage), phases (a boss's
                lines), align (two kills lined up), many (one boss across many kills), study (all of it, once)
-  timeline/    the store, the lane kinds, a lane on another clock, the Timeline component, keys, a virtual list
   replay/      the bridge to outside.wiki's 3D replay, and its pane
   views/       the front page, the study, the compare (its picker and map), a boss (its board and charts), the lanes
   data/        Blert's attack definitions, trimmed
@@ -217,7 +218,8 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 96 tests in jsdom with Vitest and Testing Library:
+`npm test` runs 85 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
+[its repository](https://github.com/jhmcubed/timeline)):
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
   - darts' animation starting over every 2 ticks counts as an attack each time; a bow's animation wrapping round

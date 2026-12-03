@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { embedUrl } from "../relay";
-import type { Timeline } from "../timeline/store";
+import type { Timeline } from "@jhmcubed/timeline/store";
 import { bridgeReplay, type ReplayStatus } from "./bridge";
 
 export interface ReplayPaneProps {

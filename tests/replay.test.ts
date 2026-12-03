@@ -1,6 +1,6 @@
 import { bridgeReplay, ECHO_MS, SEEK_EVERY_MS, SETTLE_MS } from "../src/replay/bridge";
 import { embedUrl, OUTSIDE } from "../src/relay";
-import { createTimeline } from "../src/timeline/store";
+import { createTimeline } from "@jhmcubed/timeline/store";
 
 /** a message from the replay; with a speed, it's one that can be told one (outside.wiki from 12/03/2026) */
 const msg = (event: string, t = 0, playing = false, speed?: number) => ({ type: "outside-replay", event, t, ticks: 100, playing, ...(speed != null ? { speed } : {}) });

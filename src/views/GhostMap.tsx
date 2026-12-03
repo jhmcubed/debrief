@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import { around, type Around } from "../analysis/many";
 import type { Study } from "../analysis/study";
 import { foeIndexAt } from "../recording/fight";
-import { COLORS } from "../timeline/lanes";
-import type { Timeline } from "../timeline/store";
+import { COLORS } from "@jhmcubed/timeline/lanes";
+import type { Timeline } from "@jhmcubed/timeline/store";
 import { SIDE } from "./fightLanes";
 
 type Track = Around & { boss: Study["main"] };
