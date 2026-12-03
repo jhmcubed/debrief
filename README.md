@@ -139,7 +139,8 @@ relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStrea
   doesn't read before paying for `JSON.parse`, builds columns (`Int16Array`, `Uint32Array` prayer bitmasks and so on)
   and hands their buffers back to the page without copying them. [How fast that is](#how-fast) is below.
 - **The timeline knows nothing about RuneScape.** It's a package of its own,
-  [`jhmcubed/timeline`](https://github.com/jhmcubed/timeline), so that Open transmission can share it: a store of the
+  [`jhmcubed/timeline`](https://github.com/jhmcubed/timeline), so that [Open transmission](https://github.com/jhmcubed/open-transmission)
+  (an FL Studio project played in the browser, in time with its song) shares it: a store of the
   playhead, view, rate, hover and selection, plus a set of canvas lane kinds: spans, marks, bars, curves, per-tick
   states and rows. Moving the playhead or the pointer redraws one overlay canvas, with no React render and no lane
   redrawn. A test holds it to that.
