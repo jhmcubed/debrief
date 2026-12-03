@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { animColors, animCounts, leaders, type Across, type Heat, type TrendPoint } from "../analysis/many";
-import { COLORS } from "../timeline/lanes";
+import { COLORS } from "@jhmcubed/timeline/lanes";
 
 /** "1:10" or "48.6": seconds as the game writes them, to a tenth under a minute. */
 const short = (sec: number) => (sec < 60 ? sec.toFixed(1) : `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`);

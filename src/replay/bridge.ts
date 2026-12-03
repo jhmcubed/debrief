@@ -1,5 +1,5 @@
 import { OUTSIDE } from "../relay";
-import { RATES, type Timeline } from "../timeline/store";
+import { RATES, type Timeline } from "@jhmcubed/timeline/store";
 
 /**
  * Keeps outside.wiki's 3D replay, embedded in a frame, on Debrief's playhead. The two talk the way outside.wiki's own

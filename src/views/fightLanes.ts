@@ -3,8 +3,8 @@ import type { Alignment } from "../analysis/align";
 import type { Study } from "../analysis/study";
 import { clock } from "../analysis/times";
 import { ME, foeIndexAt, type Foe } from "../recording/fight";
-import { COLORS, barLane, curveLane, markLane, rowsLane, spanLane, stateLane, type Lane, type Row, type Span } from "../timeline/lanes";
-import { warpLane } from "../timeline/warp";
+import { COLORS, barLane, curveLane, markLane, rowsLane, spanLane, stateLane, type Lane, type Row, type Span } from "@jhmcubed/timeline/lanes";
+import { warpLane } from "@jhmcubed/timeline/warp";
 
 /** A side's colour when two fights are compared: A the one being studied, B the one it's held against. */
 export const SIDE = { A: COLORS.lime, B: COLORS.sky } as const;
