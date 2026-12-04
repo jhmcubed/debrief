@@ -20,6 +20,18 @@ export interface FightTime {
   team?: string;
 }
 
+/**
+ * A trip (the plugin's update 8): a boss's instance's kills in a row, each its own recording, the next begun as the last
+ * ended. `no` is this recording's place in it, from 1; `end`, on the one it ended with, how ("left", "died"...).
+ */
+export interface FightTrip {
+  id: string;
+  no: number;
+  end?: string;
+  /** a run of short visits (the Corporeal Beast's), given a trip by the page that read it (trip.ts, markVisits) */
+  visits?: boolean;
+}
+
 export interface FightMeta {
   id: string;
   foe: string;
@@ -36,6 +48,7 @@ export interface FightMeta {
   kept?: boolean;
   best?: boolean;
   featured?: boolean;
+  trip?: FightTrip;
 }
 
 export interface TimeEntry {
@@ -61,8 +74,13 @@ export async function fetchChannels(fetcher: typeof fetch = fetch): Promise<Chan
   return Array.isArray(j.channels) ? j.channels.filter((c) => c && typeof c.channel === "string") : [];
 }
 
-export async function fetchFights(channel: string, fetcher: typeof fetch = fetch): Promise<{ fights: FightMeta[]; history: TimeEntry[] }> {
-  const j = await getJson<{ fights?: FightMeta[]; history?: TimeEntry[] }>("/fights/" + encodeURIComponent(channel), fetcher);
+/**
+ * A page's fights and times. `withId` names a fight to put in the list even when it's unlisted (a link to it opens for
+ * anyone), with its trip's other unlisted ones: how outside.wiki's fight page reads it.
+ */
+export async function fetchFights(channel: string, fetcher: typeof fetch = fetch, withId?: string): Promise<{ fights: FightMeta[]; history: TimeEntry[] }> {
+  const path = "/fights/" + encodeURIComponent(channel) + (withId ? "?with=" + encodeURIComponent(withId) : "");
+  const j = await getJson<{ fights?: FightMeta[]; history?: TimeEntry[] }>(path, fetcher);
   return { fights: Array.isArray(j.fights) ? j.fights : [], history: Array.isArray(j.history) ? j.history : [] };
 }
 

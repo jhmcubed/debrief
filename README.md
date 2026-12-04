@@ -38,6 +38,11 @@ everyone's times, your trend, where you stood and how long each phase took, kill
 - **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
 - **The fight in 3D:** outside.wiki's replay in a pane above the timeline, open from the start, on the playhead.
+- **A trip whole** (`?f=<page>/<fight>&trip=1`, what outside.wiki's study buttons open for a trip): its kills one by one
+  (the game's kill time, your own damage dealt and taken, how the trip ended), their times across the trip, and every
+  recording read together, where you stood and what the boss did in each stretch. Each kill is studied on its own from
+  there, and a kill of a trip says so over its study, with the kills either side a click away. A run of short visits
+  (the Corporeal Beast's) is a trip too, as the profile groups it.
   Scrub, step or play in Debrief and it follows; drag its own trace or press its play and Debrief follows it. Close it
   (or press `3`) and the address keeps it closed. On a phone it starts closed: open, it would push the timeline a
   screen down and fetch the game's files over a phone's data. It needs the fight to be on outside.wiki for everyone:

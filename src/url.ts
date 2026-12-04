@@ -1,7 +1,8 @@
 /**
  * Every view's state in the address, so any view is a link: ?f=<channel>/<id> opens a fight, &vs=<channel>/<id> holds
  * another against it, &t= the tick, &z= the stretch in view ("80-160"), &3d=0 with the 3D view closed (it's open
- * otherwise). Without f it's the front page; ?p=<channel> lists a page's fights; ?b=<boss> is one boss across every
+ * otherwise), &trip=1 the whole trip the fight is part of (its kills side by side; t then the fight's own tick). Without
+ * f it's the front page; ?p=<channel> lists a page's fights; ?b=<boss> is one boss across every
  * page (with p, that page's kills read together), and ?b= alone every boss.
  */
 export interface FightRef {
@@ -22,6 +23,8 @@ export interface Route {
   zoom: [number, number] | null;
   /** the 3D view open: a single fight's is, unless the address says 3d=0 */
   three: boolean;
+  /** the whole trip the fight is part of, rather than the fight alone (never with vs) */
+  trip?: boolean;
 }
 
 const REF = /^([\w.-]+)\/([\w-]+)$/;
@@ -65,7 +68,9 @@ export function readRoute(search: string): Route {
     boss: !fight && b != null && /^[\w '().:,-]{0,60}$/.test(b) ? b.trim().toLowerCase() : null,
     t: t && /^\d+$/.test(t) ? Number(t) : null,
     zoom,
-    three: !!fight && !vs && q.get("3d") !== "0",
+    three: !!fight && !vs && q.get("trip") !== "1" && q.get("3d") !== "0",
+    // (only said when it's on, so a plain fight's route reads as it always has)
+    ...(fight && !vs && q.get("trip") === "1" ? { trip: true } : {}),
   };
 }
 
@@ -77,9 +82,10 @@ export function writeRoute(r: Route): string {
     if (r.page) q.set("p", r.page);
   } else if (r.page) q.set("p", r.page);
   if (r.fight && r.vs) q.set("vs", `${r.vs.channel}/${r.vs.id}`);
+  else if (r.fight && r.trip) q.set("trip", "1");
   if (r.fight && r.t != null) q.set("t", String(Math.floor(r.t)));
   if (r.fight && r.zoom) q.set("z", `${Math.round(r.zoom[0])}-${Math.round(r.zoom[1])}`);
-  if (r.fight && !r.vs && !r.three) q.set("3d", "0");
+  if (r.fight && !r.vs && !r.trip && !r.three) q.set("3d", "0");
   // (?look=classic, the black look from before the outstation's, stays as the address changes: index.html reads it)
   if (typeof location !== "undefined" && /[?&]look=classic(&|$)/.test(location.search)) q.set("look", "classic");
   const s = q.toString().replace(/%2F/g, "/").replace(/%27/g, "'");

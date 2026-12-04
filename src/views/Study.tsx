@@ -11,6 +11,7 @@ import { Timeline } from "@jhmcubed/timeline/Timeline";
 import { VirtualList } from "@jhmcubed/timeline/VirtualList";
 import type { FightRef } from "../url";
 import { ComparePick } from "./ComparePick";
+import { stepWord, useTrip } from "../trip";
 import { fightLanes, jumps, rulerFormat, tickTitle } from "./fightLanes";
 
 export interface StudyProps {
@@ -34,6 +35,8 @@ export interface StudyProps {
   onCompare?(r: FightRef): void;
   /** to the boss across every kill (by its key) */
   onBoss?(boss: string): void;
+  /** a kill of a trip: to the whole trip (null), or to another of its recordings */
+  onTrip?(r: FightRef | null): void;
 }
 
 /** The address follows the playhead and the view, a few times a second at most. */
@@ -61,7 +64,7 @@ export function useFollow(tl: TL, onMove?: (t: number, zoom: [number, number]) =
  */
 const phone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 760px)").matches;
 
-export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare, onBoss }: StudyProps) {
+export function Study({ study, channel, id, t, zoom, onMove, three, onThree, relayHasIt, source, loadMs, onCompare, onBoss, onTrip }: StudyProps) {
   const f = study.fight;
   const tl = useMemo(
     () => createTimeline(f.ticks - 1, { t: t ?? 0, from: zoom?.[0], to: zoom?.[1] }),
@@ -126,6 +129,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
         pick={setPicking}
         onBoss={onBoss}
       />
+      {onTrip && relayHasIt !== false ? <TripStrip channel={channel} id={id} onTrip={onTrip} /> : null}
       {onCompare && picking ? <ComparePick study={study} channel={channel} id={id} onCompare={onCompare} onClose={() => setPicking(false)} /> : null}
       <Controls tl={tl} lostCount={jump.lost.length} />
       {open3d ? <ReplayPane tl={tl} channel={channel} id={id} relayHasIt={relayHasIt} onClose={() => show3d(false)} /> : null}
@@ -395,5 +399,38 @@ function Log({ tl, study }: { tl: TL; study: StudyData }) {
         }}
       />
     </section>
+  );
+}
+
+/**
+ * A kill that's part of a trip says so, with the trip's other recordings a click away and the whole trip read side by
+ * side (12/04/2026, Jace: "should debrief open the whole trip to analyze?"). Nothing shows for a fight alone.
+ */
+function TripStrip({ channel, id, onTrip }: { channel: string; id: string; onTrip(r: FightRef | null): void }) {
+  const s = useTrip(channel, id);
+  if (s.state !== "ready") return null;
+  const { trip, at, visits } = s;
+  const word = stepWord(trip[at], visits);
+  const prev = trip[at - 1],
+    next = trip[at + 1];
+  return (
+    <nav className="panel trip-strip" aria-label="its trip">
+      <span>
+        {word} {at + 1} of a trip of {trip.length}
+      </span>
+      <button className="chip on primary" onClick={() => onTrip(null)}>
+        the whole trip
+      </button>
+      {prev ? (
+        <button className="link" onClick={() => onTrip({ channel, id: prev.id })}>
+          ‹ {stepWord(prev, visits)} {at}
+        </button>
+      ) : null}
+      {next ? (
+        <button className="link" onClick={() => onTrip({ channel, id: next.id })}>
+          {stepWord(next, visits)} {at + 2} ›
+        </button>
+      ) : null}
+    </nav>
   );
 }

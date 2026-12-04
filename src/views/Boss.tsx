@@ -268,7 +268,32 @@ function PagePart({
   );
 }
 
-type Reading = { state: "idle" } | { state: "reading"; done: number; of: number } | { state: "done"; across: Across; failed: number } | { state: "error"; message: string };
+/**
+ * Recordings read one after another, the kills kept (a fight the boss wasn't killed in has no stretches to set beside
+ * the others), and how many couldn't be read; null when stopped.
+ */
+export async function readKills(
+  refs: FightRef[],
+  signal: AbortSignal,
+  onStep: (done: number) => void,
+): Promise<{ read: Parameters<typeof across>[0]; failed: number } | null> {
+  const read: Parameters<typeof across>[0] = [];
+  let failed = 0;
+  for (const [i, ref] of refs.entries()) {
+    if (signal.aborted) return null;
+    try {
+      const r = await readFight(ref, { signal, keep: false });
+      if (r.study.kill || r.study.main?.diedAt != null) read.push({ ref, s: r.study });
+    } catch {
+      if (signal.aborted) return null;
+      failed++;
+    }
+    onStep(i + 1);
+  }
+  return { read, failed };
+}
+
+export type Reading = { state: "idle" } | { state: "reading"; done: number; of: number } | { state: "done"; across: Across; failed: number } | { state: "error"; message: string };
 
 /** The page's recordings of the boss, read one after another and studied together. */
 function AcrossPart({ page, fights, name, bossKey: key }: { page: PageData; fights: FightMeta[]; name: string; bossKey: string }) {
@@ -285,23 +310,11 @@ function AcrossPart({ page, fights, name, bossKey: key }: { page: PageData; figh
   const start = async () => {
     const c = new AbortController();
     setCtl(c);
-    const read: Parameters<typeof across>[0] = [];
-    let failed = 0;
     setReading({ state: "reading", done: 0, of: refs.length });
-    for (const [i, ref] of refs.entries()) {
-      if (c.signal.aborted) return;
-      try {
-        const r = await readFight(ref, { signal: c.signal, keep: false });
-        // (only kills: a fight the boss wasn't killed in has no stretches to set beside the others)
-        if (r.study.kill || r.study.main?.diedAt != null) read.push({ ref, s: r.study });
-      } catch {
-        if (c.signal.aborted) return;
-        failed++;
-      }
-      setReading({ state: "reading", done: i + 1, of: refs.length });
-    }
-    if (!read.length) return setReading({ state: "error", message: failed ? "none of them could be read" : `none of them was a kill of ${name}` });
-    setReading({ state: "done", across: across(read), failed });
+    const r = await readKills(refs, c.signal, (done) => setReading({ state: "reading", done, of: refs.length }));
+    if (!r) return;
+    if (!r.read.length) return setReading({ state: "error", message: r.failed ? "none of them could be read" : `none of them was a kill of ${name}` });
+    setReading({ state: "done", across: across(r.read), failed: r.failed });
   };
   if (!refs.length) return <p className="empty">{page.name} has no public fights of {name} to read.</p>;
   return (
@@ -328,7 +341,7 @@ function AcrossPart({ page, fights, name, bossKey: key }: { page: PageData; figh
   );
 }
 
-function AcrossResult({ a, failed, name, who }: { a: Across; failed: number; name: string; who: string }) {
+export function AcrossResult({ a, failed, name, who }: { a: Across; failed: number; name: string; who: string }) {
   const quickest = a.kills.reduce((m, k) => (k.sec < m.sec ? k : m));
   return (
     <>
