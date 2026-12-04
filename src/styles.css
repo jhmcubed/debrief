@@ -180,6 +180,9 @@ table.fights { border-collapse: collapse; width: 100%; font-variant-numeric: tab
 .board th, .boss-index th { color: var(--dim); font-weight: normal; font-size: 14px; text-align: left; padding: 2px 8px 2px 0; position: sticky; top: 0; background: var(--panel); }
 .board .num, .boss-index .num { text-align: right; }
 .board tr.picked td { background: rgba(185, 255, 0, 0.1); }
+/* a trip: the recording it was opened at, marked; a kill of one, its strip over the study */
+.trip-kills tr.here td { background: rgba(185, 255, 0, 0.06); }
+.trip-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; }
 .board input[type="checkbox"] { accent-color: var(--lime); width: 16px; height: 16px; cursor: pointer; }
 .chart { margin: 10px 0 0; }
 .chart figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; margin-bottom: 4px; }

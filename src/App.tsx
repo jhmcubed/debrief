@@ -5,6 +5,7 @@ import { Boss } from "./views/Boss";
 import { Compare } from "./views/Compare";
 import { Home } from "./views/Home";
 import { Study } from "./views/Study";
+import { Trip } from "./views/Trip";
 
 type Loading =
   | { state: "idle"; key: string }
@@ -40,7 +41,8 @@ function useFight(ref: FightRef | null): Loading {
 export default function App() {
   const [route, setRoute] = useState<Route>(() => readRoute(location.search));
   const key = refKey(route.fight);
-  const one = useFight(route.fight);
+  // (a trip's own recordings are read by its view, together: the one it was opened at isn't read alone first)
+  const one = useFight(route.trip ? null : route.fight);
   const other = useFight(route.vs);
 
   useEffect(() => {
@@ -75,15 +77,16 @@ export default function App() {
   const bossRoute = (boss: string, page: string | null = null): Route => ({ ...nothing, boss, page });
   // (a single fight opens with its 3D view, as an address without 3d=0 does; a compare has none)
   const fightRoute = (fight: FightRef, vs: FightRef | null = null, t: number | null = null): Route => ({ ...nothing, fight, vs, t, three: !vs });
+  const tripRoute = (fight: FightRef, t: number | null = null): Route => ({ ...nothing, fight, t, three: false, trip: true });
   const onCompare = useCallback((vs: FightRef) => go({ ...readRoute(location.search), vs, t: null, zoom: null, three: false }), [go]);
 
-  const title = one.state === "ready" ? (route.vs && other.state === "ready" ? `${one.study.name}, A against B` : one.study.name) : null;
+  const title = route.trip ? "a trip" : one.state === "ready" ? (route.vs && other.state === "ready" ? `${one.study.name}, A against B` : one.study.name) : null;
   useEffect(() => {
     document.title = title ? `${title} · debrief` : route.boss != null && !route.fight ? `${route.boss.replace(/(^|\s)\S/g, (c) => c.toUpperCase()) || "every boss"} · debrief` : "debrief";
   }, [title, route.boss, route.fight]);
 
   // (what's still being read: the fight, and the one it's compared with)
-  const pending = [one, ...(route.vs ? [other] : [])];
+  const pending = route.trip ? [] : [one, ...(route.vs ? [other] : [])];
   const failed = pending.find((x) => x.state === "error");
   const reading = pending.filter((x) => x.state === "loading" || x.state === "idle") as Extract<Loading, { state: "loading" | "idle" }>[];
 
@@ -113,6 +116,17 @@ export default function App() {
           compare={(a, b) => go(fightRoute(a, b))}
           openBoss={(boss, page) => go(bossRoute(boss, page))}
           choosePage={(page) => go({ ...nothing, page })}
+        />
+      ) : route.trip ? (
+        <Trip
+          key={key}
+          channel={route.fight.channel}
+          id={route.fight.id}
+          t={route.t}
+          open={(r, t) => go(fightRoute(r, null, t ?? null))}
+          compare={(a, b) => go(fightRoute(a, b))}
+          alone={() => go(fightRoute(route.fight!, null, route.t))}
+          onBoss={(boss) => go(bossRoute(boss, route.fight!.channel))}
         />
       ) : failed && failed.state === "error" ? (
         <div className="panel">
@@ -164,6 +178,7 @@ export default function App() {
           loadMs={one.ms}
           onCompare={onCompare}
           onBoss={(boss) => go(bossRoute(boss, route.fight!.channel))}
+          onTrip={(r) => go(r ? fightRoute(r) : tripRoute(route.fight!, route.t))}
         />
       ) : null}
       <footer className="foot dim">
