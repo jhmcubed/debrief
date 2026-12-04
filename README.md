@@ -39,7 +39,9 @@ Try it on
   - your clicks.
 - **At the playhead:** hitpoints, prayer, special energy, what you wielded and prayed, and your target's health.
 - **The tick log:** every line worth reading, filtered by kind. Click a line to jump to its tick.
-- **The fight in 3D:** outside.wiki's replay in a pane above the timeline, open from the start, on the playhead.
+- **The fight in 3D:** outside.wiki's replay in a pane above the timeline, open from the start, on the playhead. Drag the
+  two lines at its foot to make it taller or shorter (or ↑ ↓ on them); this browser keeps the height, one for a phone and
+  one for a wider window, and a double-click gives back the first one.
 - **A trip whole** (`?f=<page>/<fight>&trip=1`, what outside.wiki's study buttons open for a trip): its kills one by one
   (the game's kill time, your own damage dealt and taken, how the trip ended), their times across the trip, and every
   recording read together, where you stood and what the boss did in each stretch. Each kill is studied on its own from
