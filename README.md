@@ -2,6 +2,10 @@
 
 **A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
 
+**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · 90 tests (Vitest, Testing Library) · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
+
+![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
+
 [outside.wiki](https://outside.wiki)'s replays are for *watching* a fight. Debrief is for *studying* one. It names every
 attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
 damage both ways, your prayers and the boss's moves out on one timeline. You can scrub it, zoom it and share it as a
@@ -9,15 +13,13 @@ link, with outside.wiki's own 3D replay beside it, following the playhead. Hold 
 other and it lines them up phase by phase, to show where one was quicker. Or read every kill of a boss together:
 everyone's times, your trend, where you stood and how long each phase took, kill by kill.
 
-**[debrief.outside.wiki](https://debrief.outside.wiki)**. Try it on
+Try it on
 [a quick Nex kill](https://debrief.outside.wiki/?f=sburb/m1jV6hHBoE1b-RtMsZt66g),
 [a slow one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&t=101&z=60-180),
 [a 28-minute, three-player raid](https://debrief.outside.wiki/?f=sburb/UV0R_qgP1joM_F9P72cpAw),
 [every Nex kill of sburb's](https://debrief.outside.wiki/?b=nex&p=sburb),
 [Mad Angel](https://debrief.outside.wiki/?f=sburb/uHlUXPpYLOT_ekdjGyGP2A&t=45) or
 [the slow Nex against the quick one](https://debrief.outside.wiki/?f=sburb/uBiIMn2U-balKiow4qAnmw&vs=sburb/m1jV6hHBoE1b-RtMsZt66g&t=95).
-
-![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
 ## What it shows
 
