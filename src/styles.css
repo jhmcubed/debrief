@@ -236,3 +236,8 @@ table.fights { border-collapse: collapse; width: 100%; font-variant-numeric: tab
   .across-grid { grid-template-columns: 1fr; }
   .heat-map { max-width: 420px; }
 }
+
+/* the coach (views/Coach.tsx) */
+.coach-points { margin: 0; padding-left: 18px; }
+.coach-points li { margin: 3px 0; }
+.coach .recap { margin: 10px 0 0; }

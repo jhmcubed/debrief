@@ -20,6 +20,8 @@ jobs:
         run: npm test
       - name: build
         run: npm run build
+      - name: the MCP server builds, and answers an MCP client over stdio
+        run: npm run mcp:build && node scripts/mcp-smoke.mjs
       - name: keep the build for the deploy
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
