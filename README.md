@@ -173,6 +173,14 @@ the free daily allowance. The interesting part is what the model is allowed to s
 - **Free, and it stays free:** each fight is written once and kept; a fight keeps 3 sets at most and the relay writes
   200 a day at most, about 1,400 Neurons of the free 10,000, so a script can't spend it.
 
+The recap the same kill got, as the relay sent it (12/05/2026; the first live one, kept since):
+
+> the player managed to defeat nex in 1 minute and 7.8 seconds, their 37th quickest time out of 171 earlier kills.
+> they were able to avoid taking any damage without protection. the most notable numbers in this encounter are the 8
+> hits taken and the 101 damage taken overall.
+
+Every number in it is in the facts it was given (rank 37, 171 earlier kills, 8 hits, 101 taken, none unprotected).
+
 ## What the numbers mean (and don't)
 
 - **An attack** is the start of an attack animation. It comes either from an `anim` line written by the recorder, or
