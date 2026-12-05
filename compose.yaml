@@ -1,0 +1,13 @@
+# `docker compose up --build`, then http://localhost:8080 (the demo fights are bundled, so it works offline too).
+services:
+  debrief:
+    build: .
+    image: debrief:local
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

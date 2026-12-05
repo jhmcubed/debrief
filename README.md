@@ -2,7 +2,7 @@
 
 **A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
 
-**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · 90 tests (Vitest, Testing Library) · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
+**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · 93 tests (Vitest, Testing Library) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
 
 ![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
@@ -228,7 +228,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 85 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
+`npm test` runs 93 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
 [its repository](https://github.com/jhmcubed/timeline)):
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
@@ -276,7 +276,8 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
   - the 3D pane starting closed for such a fight, and saying why when it's asked for, and on a phone.
 
 CI runs the typecheck, the tests and the build on every push. On `main`, once they pass, the same build is deployed
-to Cloudflare Pages, so a red build never ships.
+to Cloudflare Pages, so a red build never ships. A second job builds the Docker image (which runs the typecheck and
+the tests again inside it) and smoke-tests the running container.
 
 The rules were also checked by hand against all 246 public fights on the relay, kept out of this repository: 22 kinds
 of fight across 16 pages, Nex to the Chambers of Xeric. Every one reads, and every kill time the relay had worked out
@@ -305,6 +306,21 @@ node scripts/perf.mjs open     # opening a fight's address, cold (the preview)
 ```
 
 Each takes fights as `page/fight` (sburb's quick Nex and raid by default).
+
+### In a container
+
+```sh
+docker compose up --build    # http://localhost:8080
+```
+
+The [Dockerfile](Dockerfile) builds in stages: `npm ci` from the lockfile, then the typecheck, all the tests and the
+build (an image can't be made from code that fails them), then only `dist/` in an unprivileged nginx
+([docker/nginx.conf](docker/nginx.conf)) on port 8080, with a health check at `/healthz`. It answers as Cloudflare Pages
+does for the live site: hashed bundles cached for a year, `index.html` checked every time, and an unknown path a real
+404, never the app. [compose.yaml](compose.yaml) runs it with a read-only filesystem and no Linux capabilities. The demo
+fights are bundled, so they open with no network.
+
+`bash scripts/container-smoke.sh` starts the image that way and checks those answers; CI runs it on every push.
 
 ## Licence
 
