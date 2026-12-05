@@ -36,6 +36,7 @@ function relay() {
     if (path === "/fights/sburb") return json(LIST);
     if (path === `/fights/sburb/${FAST}.jsonl.gz`) return new Response(fixture("sburb-nex-fast.jsonl.gz"));
     if (path === `/fights/sburb/${SLOW}.jsonl.gz`) return new Response(fixture("sburb-nex-slow.jsonl.gz"));
+    if (path === "/hiscores/nex?limit=2") return json({ boss: "nex", rows: [{ rank: 1, channel: "sburb", name: "sburb", team: "", seconds: 58.8, time: "0:58.80", fight: FAST, at: 1795900000000, kills: 3 }] });
     if (path === "/array/fights") return json({ fights: [], bosses: [{ boss: "Nex", key: "nex", day: 3, week: 9 }], every: [{ boss: "Nex", key: "nex", n: 2, last: 1796000000000 }] });
     if (path === `/recap/sburb/${SLOW}` && init?.method === "POST") return json({ id: SLOW, recap: "a slow nex.", cached: false, model: "@cf/test", facts: JSON.parse(String(init.body)).facts });
     return json({ error: "no such thing" }, 404);
@@ -61,7 +62,7 @@ describe("the Outside MCP server", () => {
     const { client } = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ["boss_activity", "coach_encounter", "compare_encounters", "find_player", "kill_history", "list_encounters", "personal_bests", "practice_link", "recap_encounter", "recent_events"],
+      ["boss_activity", "coach_encounter", "compare_encounters", "find_player", "hiscores", "kill_history", "list_encounters", "personal_bests", "practice_link", "recap_encounter", "recent_events"],
     );
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(t.name !== "recap_encounter");
   });
@@ -121,6 +122,12 @@ describe("the Outside MCP server", () => {
     const sent = JSON.parse(asked.find((a) => a.url.includes("/recap/"))!.body!);
     expect(sent.facts).toMatchObject({ v: 1, lost_ticks: 9, protection_off_ticks: 13, phase_ticks: [21, 16, 29, 18, 54, 15, 20, 17, 50] });
     expect(JSON.stringify(sent)).not.toMatch(/Umbra|Twisted|Nex/);
+  });
+
+  it("reads the hiscores, a boss's by its key", async () => {
+    const { call } = await connect();
+    const h = (await call("hiscores", { boss: "Nex", limit: 2 })).value;
+    expect(h).toEqual([{ rank: 1, player: "sburb", name: "sburb", team: null, time: "0:58.80", when: "2026-11-28 21:06 UTC", kills_timed: 3, study: `https://debrief.outside.wiki/?f=sburb/${FAST}` }]);
   });
 
   it("says the busiest bosses across Outside", async () => {

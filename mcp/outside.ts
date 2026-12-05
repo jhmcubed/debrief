@@ -114,6 +114,15 @@ export class Outside {
     );
   }
 
+  /** The hiscores (the relay's D1 copy, 12/05/2026): every boss's counts, or one boss's fastest page by page. */
+  hiscores(boss?: string, team?: string, limit?: number) {
+    const q = new URLSearchParams();
+    if (team) q.set("team", team);
+    if (limit) q.set("limit", String(limit));
+    const path = boss ? "/hiscores/" + encodeURIComponent(bossKey(boss)) + (q.size ? "?" + q : "") : "/hiscores";
+    return this.held("hiscores:" + path, () => this.json<Hiscores>(path));
+  }
+
   events() {
     return this.held("events", () => this.json<{ events: ArrayEvent[] }>("/array/events"));
   }
@@ -156,6 +165,12 @@ export interface ArrayFights {
   fights: (FightMeta & { channel: string; name: string })[];
   bosses?: { boss: string; key: string; day: number; week: number }[];
   every?: { boss: string; key: string; n: number; last: number }[];
+}
+
+export interface Hiscores {
+  bosses?: { boss: string; key: string; fights: number; kills: number; players: number; last: number }[];
+  boss?: string;
+  rows?: { rank: number; channel: string; name: string; team: string; seconds: number; time: string; fight: string; at: number; kills: number }[];
 }
 
 export interface ArrayEvent {

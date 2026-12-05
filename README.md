@@ -2,7 +2,7 @@
 
 **A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
 
-**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 111 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
+**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 112 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
 
 ![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
@@ -114,7 +114,7 @@ On a fight's study page it's a panel over the timeline, every tick in it a link 
 
 ![The coach on sburb's slow Nex kill: 9 lost ticks, the longest 3 at 0:40.80 in Umbra; 48 damage taken, all through a protection prayer; the moment worth practising at 0:39.00, and a "recap it" button](docs/coach.png)
 
-**The MCP server** ([`mcp/`](mcp)) runs on your own computer. It reads the same public relay answers outside.wiki
+**The MCP server** ([`mcp/`](mcp), eleven tools) runs on your own computer. It reads the same public relay answers outside.wiki
 does, and reads recordings with Debrief's own reader, in Node, so studying a fight costs the relay one request:
 
 | tool | what it answers |
@@ -123,6 +123,7 @@ does, and reads recordings with Debrief's own reader, in Node, so studying a fig
 | `list_encounters` | a player's recorded fights: kill times, deaths, kill counts, links |
 | `personal_bests` | the quickest game time for each boss (and team size), and how many kills were timed |
 | `kill_history` | every time on record for one boss, oldest first, with the quickest so far |
+| `hiscores` | each page's fastest game time for a boss, ranked by team size (the relay's SQL copy) |
 | `boss_activity` | the busiest bosses across every open page, and every boss with an encounter still up |
 | `recent_events` | the newest kills, levels, pets and log slots across Outside |
 | `coach_encounter` | the coach on one fight, read tick by tick |
@@ -306,7 +307,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 111 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
+`npm test` runs 112 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
 [its repository](https://github.com/jhmcubed/timeline)):
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
@@ -351,7 +352,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
   - the slow Nex against the quick one, phase by phase: 45 of its 143 extra ticks in blood;
   - the recap's facts numbers only, and the same every time (so the relay's cache holds);
   - the whole MCP server through the MCP SDK's own client over an in-memory transport, against a stand-in relay: its
-    ten tools and their read-only marks, a page found by any spelling, one list read shared by three tools, the coach,
+    eleven tools and their read-only marks, a page found by any spelling, one list read shared by three tools, the coach,
     the compare picking the page's quickest kill, and the recap sent numbers and no names;
   - the coach panel moving the playhead, and asking for a recap only when pressed.
 - **The views:**

@@ -167,6 +167,35 @@ export function createServer(fetcher: Fetcher = fetch, relay?: string): McpServe
   );
 
   server.registerTool(
+    "hiscores",
+    {
+      title: "Hiscores",
+      description:
+        "Outside's hiscores across every open page: without a boss, every boss with its encounters, kills and players; with one, each page's fastest game kill time, ranked within each team size, with the encounter it was in.",
+      inputSchema: {
+        boss: z.string().max(60).optional(),
+        team: z.string().max(20).optional().describe('a team size as the game says it ("Solo", "3 players")'),
+        limit: z.number().int().min(1).max(100).optional(),
+      },
+      annotations: READ,
+    },
+    guard(async ({ boss, team, limit }: { boss?: string; team?: string; limit?: number }) => {
+      const h = await out.hiscores(boss, team, limit);
+      if (!boss) return (h.bosses ?? []).map((b) => ({ boss: b.boss, encounters: b.fights, kills: b.kills, players: b.players, last: day(b.last) }));
+      return (h.rows ?? []).map((r) => ({
+        rank: r.rank,
+        player: r.channel,
+        name: r.name,
+        team: r.team || null,
+        time: r.time,
+        when: day(r.at),
+        kills_timed: r.kills,
+        study: debriefUrl(r.channel, r.fight),
+      }));
+    }),
+  );
+
+  server.registerTool(
     "recent_events",
     {
       title: "Recent events",
