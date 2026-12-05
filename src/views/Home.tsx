@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { bossKey } from "../analysis/many";
-import { COMPARES, DEMOS } from "../demos";
 import { fetchChannels, fetchFights, type Channel, type FightMeta, type TimeEntry } from "../relay";
 import type { FightRef } from "../url";
 import { Showcase } from "./Showcase";
@@ -22,44 +21,6 @@ export function Home({
   return (
     <>
       <Showcase open={open} compare={compare} openBoss={openBoss} />
-      <section className="panel">
-        <div className="panel-head">
-          <h2>try it on</h2>
-          <span className="dim">sburb's own fights, from outside.wiki</span>
-        </div>
-        <ul className="demos">
-          {DEMOS.map((d) => (
-            <li key={d.id}>
-              <button className="demo" onClick={() => open(d.channel, d.id)}>
-                <span className="demo-title">{d.title}</span>
-                <span className="dim">{d.note}</span>
-              </button>
-            </li>
-          ))}
-          {compare
-            ? COMPARES.map((c) => (
-                <li key={c.a + c.b}>
-                  <button className="demo demo-compare" onClick={() => compare({ channel: c.channel, id: c.a }, { channel: c.channel, id: c.b })}>
-                    <span className="demo-title">
-                      <span className="side side-a">A</span>
-                      <span className="side side-b">B</span>
-                      {c.title}
-                    </span>
-                    <span className="dim">{c.note}</span>
-                  </button>
-                </li>
-              ))
-            : null}
-          {openBoss ? (
-            <li>
-              <button className="demo" onClick={() => openBoss("nex", "sburb")}>
-                <span className="demo-title">Nex, every kill of sburb's</span>
-                <span className="dim">the times over the weeks, where they stood, each phase kill by kill</span>
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      </section>
       <Pages page={page} open={open} choosePage={choosePage} openBoss={openBoss} />
     </>
   );

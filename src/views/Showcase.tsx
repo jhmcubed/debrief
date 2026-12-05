@@ -17,6 +17,8 @@ const SHOWN_LANES = ["phases", "foes", "attacks", "ticks", "dealt", "taken", "hp
 /** The lanes the line under it reads aloud as the playhead moves. */
 const SAID = ["phases", "foes", "attacks", "ticks", "taken"];
 const RATE = 2;
+/** The other fights to try, in a line under the buttons (the slow Nex kill, the raid, Mad Angel). */
+const MORE = DEMOS.slice(1).map((d) => [d, d.title === "The Fractured Archive" ? "a 28-minute, three-player raid" : d.title === "Nex, a slow kill" ? "a slow Nex kill" : d.title] as const);
 
 /** The MCP server's tools (mcp/tools.ts), as Claude sees them. */
 const TOOLS = [
@@ -90,6 +92,17 @@ export function Showcase({
               </button>
             ) : null}
           </div>
+          <p className="hero-more">
+            or try{" "}
+            {MORE.map(([d, words], i) => (
+              <span key={d.id}>
+                {i ? " · " : ""}
+                <button className="link" onClick={() => open(d.channel, d.id)} title={`${d.title}: ${d.note}`}>
+                  {words}
+                </button>
+              </span>
+            ))}
+          </p>
           {s ? <Numbers s={s} /> : null}
         </div>
         <figure className="hero-live">
