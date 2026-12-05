@@ -3,8 +3,9 @@ import { bossKey } from "../analysis/many";
 import { COMPARES, DEMOS } from "../demos";
 import { fetchChannels, fetchFights, type Channel, type FightMeta, type TimeEntry } from "../relay";
 import type { FightRef } from "../url";
+import { Showcase } from "./Showcase";
 
-/** The front page: what Debrief is, the fights to try it on, and every page's public fights. */
+/** The front page: a fight playing on its timeline and what Debrief does (Showcase), the fights to try it on, and every page's public fights. */
 export function Home({
   page,
   open,
@@ -20,18 +21,11 @@ export function Home({
 }) {
   return (
     <>
-      <section className="panel intro">
-        <p>
-          outside.wiki's replays are for <em>watching</em> a fight. Debrief is for <em>studying</em> one: every attack named from the weapon and
-          its animation, the ticks your weapon was ready and nothing happened, the damage both ways, your prayers and the boss's moves, all on one
-          timeline you can scrub, zoom and share as a link. Hold two kills of one boss against each other and it lines them up phase by phase, to
-          show where one was quicker; or read all of a page's kills of a boss together, beside everyone's times.
-        </p>
-      </section>
+      <Showcase open={open} compare={compare} openBoss={openBoss} />
       <section className="panel">
         <div className="panel-head">
           <h2>try it on</h2>
-          <span className="dim">sburb's own fights</span>
+          <span className="dim">sburb's own fights, from outside.wiki</span>
         </div>
         <ul className="demos">
           {DEMOS.map((d) => (
