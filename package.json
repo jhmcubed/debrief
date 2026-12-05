@@ -14,7 +14,7 @@
     "bench": "vitest run tests/speed.test.ts --reporter=verbose"
   },
   "dependencies": {
-    "@jhmcubed/timeline": "github:jhmcubed/timeline#v0.1.0",
+    "@jhmcubed/timeline": "github:jhmcubed/timeline#v0.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
