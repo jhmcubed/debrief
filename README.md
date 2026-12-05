@@ -2,7 +2,7 @@
 
 **A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
 
-**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 112 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
+**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 114 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
 
 ![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
@@ -315,7 +315,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 112 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
+`npm test` runs 114 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
 [its repository](https://github.com/jhmcubed/timeline)):
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
@@ -364,7 +364,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
     the compare picking the page's quickest kill, and the recap sent numbers and no names;
   - the coach panel moving the playhead, and asking for a recap only when pressed.
 - **The views:**
-  - the front page against a fake relay;
+  - the front page against a fake relay, and its first screen playing the quick Nex kill from the site's own copy;
   - the study's keys (Home and End without scrolling the page), filters, 3D link and 3D pane (open from the start on
     the playhead, following a message from the frame, and no frame at all once it's closed or the address says
     `3d=0`);
