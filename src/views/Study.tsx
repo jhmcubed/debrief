@@ -11,6 +11,7 @@ import { Timeline } from "@jhmcubed/timeline/Timeline";
 import { VirtualList } from "@jhmcubed/timeline/VirtualList";
 import type { FightRef } from "../url";
 import { ComparePick } from "./ComparePick";
+import { CoachPanel } from "./Coach";
 import { stepWord, useTrip } from "../trip";
 import { fightLanes, jumps, rulerFormat, tickTitle } from "./fightLanes";
 
@@ -129,6 +130,7 @@ export function Study({ study, channel, id, t, zoom, onMove, three, onThree, rel
         pick={setPicking}
         onBoss={onBoss}
       />
+      <CoachPanel study={study} channel={channel} id={id} tl={tl} open={relayHasIt !== false && !!channel && !!id} />
       {onTrip && relayHasIt !== false ? <TripStrip channel={channel} id={id} onTrip={onTrip} /> : null}
       {onCompare && picking ? <ComparePick study={study} channel={channel} id={id} onCompare={onCompare} onClose={() => setPicking(false)} /> : null}
       <Controls tl={tl} lostCount={jump.lost.length} />

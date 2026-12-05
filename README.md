@@ -2,7 +2,7 @@
 
 **A recorded Old School RuneScape boss fight, read tick by tick: where the time went.**
 
-**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · 93 tests (Vitest, Testing Library) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
+**[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 112 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
 
 ![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
@@ -93,6 +93,85 @@ Try it on
 ![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
 
 ![sburb's Nex kills read together. At the top, their 18 recorded times in order, the quickest so far stepping down to 1:06.60 above the game's own PB of 0:48.60. Below it, 20 recordings read: a heatmap of where they stood around Nex, each phase's length in every kill with blood the most spread out, and what Nex did in blood kill by kill, its attacks coming every few seconds](docs/boss.png)
+
+## The coach, and Claude
+
+Debrief's numbers are also a **coach**, and the coach is also an **[MCP](https://modelcontextprotocol.io) server**, so
+Claude (or any MCP client) can study a fight with you.
+
+**The coach** ([`src/coach/coach.ts`](src/coach/coach.ts)) turns one study into what's worth working on, every item
+counted from the ticks, none guessed:
+- the longest stretches of lost ticks, each with its tick, its phase and the weapon in hand;
+- weapon swaps, and the lost ticks right after one (a swap that cost an attack);
+- every hit taken, how much landed with no protection prayer up, and the biggest;
+- the ticks the boss was up with no protection prayer at all;
+- each phase's length, and against another kill, where the time went stretch by stretch;
+- the moment worth practising: nine seconds before a death, else the longest stretch of lost ticks, else the
+  biggest hit. outside.wiki's replay opens there, and its **play from here** hands the fight to
+  [OpenScim](https://openscim.dev), a fight simulator, from that tick.
+
+On a fight's study page it's a panel over the timeline, every tick in it a link that moves the playhead:
+
+![The coach on sburb's slow Nex kill: 9 lost ticks, the longest 3 at 0:40.80 in Umbra; 48 damage taken, all through a protection prayer; the moment worth practising at 0:39.00, and a "recap it" button](docs/coach.png)
+
+**The MCP server** ([`mcp/`](mcp), eleven tools) runs on your own computer. It reads the same public relay answers outside.wiki
+does, and reads recordings with Debrief's own reader, in Node, so studying a fight costs the relay one request:
+
+| tool | what it answers |
+|---|---|
+| `find_player` | pages on outside.wiki by any spelling of a name |
+| `list_encounters` | a player's recorded fights: kill times, deaths, kill counts, links |
+| `personal_bests` | the quickest game time for each boss (and team size), and how many kills were timed |
+| `kill_history` | every time on record for one boss, oldest first, with the quickest so far |
+| `hiscores` | each page's fastest game time for a boss, ranked by team size (the relay's SQL copy) |
+| `boss_activity` | the busiest bosses across every open page, and every boss with an encounter still up |
+| `recent_events` | the newest kills, levels, pets and log slots across Outside |
+| `coach_encounter` | the coach on one fight, read tick by tick |
+| `compare_encounters` | one kill against another (by default the page's quickest), phase by phase |
+| `practice_link` | the moment worth practising, on the replay and in Debrief |
+| `recap_encounter` | a short recap written by a small model from the coach's numbers (below) |
+
+What Claude got back, asked "why was sburb's Nex kill at 1:07.80 slower than his best one still up?" (abridged; the
+real answer, 12/05/2026):
+
+```json
+{ "this":    { "kill_time": "1:07.80" },
+  "against": { "kill_time": "0:56.40" },
+  "lined_up_by": "phases",
+  "stretches": [ { "stretch": "shadow", "this": "0:07.20", "against": "0:04.80", "slower_by": "2.4 s" },
+                 { "stretch": "blood",  "this": "0:18.00", "against": "0:06.60", "slower_by": "11.4 s" },
+                 { "stretch": "Cruor",  "this": "0:05.40", "against": "0:09.00", "slower_by": "-3.6 s" } ],
+  "lost_ticks": { "this": 0, "against": 0 } }
+```
+
+No lost ticks in either, so it wasn't the clicking: the blood phase alone took 11.4 s longer.
+
+To use it, build it once and add it to your MCP client's settings (Node 20 or newer):
+
+```sh
+npm ci && npm run mcp:build      # mcp/dist/outside-mcp.mjs, one file
+```
+
+```json
+{ "mcpServers": { "outside": { "command": "node", "args": ["/path/to/debrief/mcp/dist/outside-mcp.mjs"] } } }
+```
+
+or in Claude Code: `claude mcp add outside -- node /path/to/debrief/mcp/dist/outside-mcp.mjs`.
+
+**The recap** is two or three sentences about a fight, written by Llama 3.1 8B on Cloudflare's Workers AI behind
+Outside's relay ([`relay/src/recap.ts`](https://github.com/jhmcubed/outstation/blob/main/relay/src/recap.ts)), on
+the free daily allowance. The interesting part is what the model is allowed to see:
+- **Grounded:** it gets the coach's numbers and the relay's own record of the fight (boss, kill time, kill count,
+  the page's earlier kills), and is told to use nothing else.
+- **Numbers only from the reader:** the recording is read in the browser (or by the MCP server), because a free
+  Worker has 10 ms of CPU and a recording can be 8 MB. So the relay takes only numbers from whoever asks, each one
+  checked and bounded by the fight's own length and cross-checked with the relay's record (its length, a death, the
+  game's kill time). No words from a browser ever reach the model: nothing to inject.
+- **Content-addressed, so it can't be poisoned:** a recap is kept under the SHA-256 of the facts it was written
+  from. The coach is deterministic, so every honest reader of a fight sends the same facts and is shown the one
+  recap written for them; a made-up set of numbers gets a recap only its sender sees.
+- **Free, and it stays free:** each fight is written once and kept; a fight keeps 3 sets at most and the relay writes
+  200 a day at most, about 1,400 Neurons of the free 10,000, so a script can't spend it.
 
 ## What the numbers mean (and don't)
 
@@ -228,7 +307,7 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
 
 ## Tests
 
-`npm test` runs 93 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
+`npm test` runs 112 tests in jsdom with Vitest and Testing Library (the timeline's own 11 are in
 [its repository](https://github.com/jhmcubed/timeline)):
 
 - **The rules:** small recordings written by hand pin down every rule above. Examples:
@@ -267,6 +346,15 @@ span two or three runs of each; the last runs had the 3D view open, as it is by 
     one that can't is paused and moved by seeks; a speed set inside it becomes Debrief's;
   - a pause pressed inside it is heard even straight after a correction;
   - its answer to an earlier seek isn't taken for a person's doing.
+- **The coach and the MCP server:**
+  - sburb's slow Nex: its 9 lost ticks as three stretches (68 to 70 in Umbra the longest), each made only of lost
+    ticks; Duke's 24 through protect from melee and 10 with nothing up; the moment to practise;
+  - the slow Nex against the quick one, phase by phase: 45 of its 143 extra ticks in blood;
+  - the recap's facts numbers only, and the same every time (so the relay's cache holds);
+  - the whole MCP server through the MCP SDK's own client over an in-memory transport, against a stand-in relay: its
+    eleven tools and their read-only marks, a page found by any spelling, one list read shared by three tools, the coach,
+    the compare picking the page's quickest kill, and the recap sent numbers and no names;
+  - the coach panel moving the playhead, and asking for a recap only when pressed.
 - **The views:**
   - the front page against a fake relay;
   - the study's keys (Home and End without scrolling the page), filters, 3D link and 3D pane (open from the start on
@@ -295,6 +383,7 @@ npm run dev        # http://localhost:5173
 npm test
 npm run build      # dist/, a static site
 npm run bench      # read-and-study timings in Node
+npm run mcp:build  # the MCP server, mcp/dist/outside-mcp.mjs (The coach, and Claude)
 ```
 
 And in a browser (Chrome or Edge, headless), with `npm run dev` or `npm run preview` running:
