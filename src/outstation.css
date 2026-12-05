@@ -144,3 +144,15 @@ html.look-outstation .feature { background: var(--o-well); border: 1px solid var
 html.look-outstation .feature h3 { color: var(--o-lime); }
 html.look-outstation .tools code { background: var(--o-inset); color: var(--o-lime); }
 html.look-outstation .built { color: var(--o-dim); }
+
+/* the wordmark: the site's name at a size that carries it (RuneScape Large, its shadow doubled), the pixel star drawn
+   at twice its grid, and what it's for beside it */
+html.look-outstation .top { min-height: 64px; gap: 4px 18px; margin: 6px 0 12px; }
+html.look-outstation .top h1 { font-size: 44px; line-height: 1; }
+html.look-outstation .home-link { gap: 22px; text-shadow: 2px 2px 0 var(--o-shadow); letter-spacing: 1px; }
+html.look-outstation .home-link::before { transform: scale(2); margin: 0 10px 0 14px; filter: drop-shadow(1px 1px 0 var(--o-shadow)); }
+html.look-outstation .top .lede { font-size: 16px; padding-top: 10px; }
+@media (max-width: 760px) {
+  html.look-outstation .top h1 { font-size: 34px; }
+  html.look-outstation .top .lede { padding-top: 0; }
+}

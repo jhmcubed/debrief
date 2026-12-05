@@ -41,8 +41,10 @@ describe("the front page", () => {
     const choosePage = vi.fn();
     const { rerender } = render(<Home page={null} open={open} choosePage={choosePage} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Nex, a quick kill/ }));
+    fireEvent.click(screen.getByRole("button", { name: /study this kill/ }));
     expect(open).toHaveBeenCalledWith("sburb", QUICK_NEX);
+    fireEvent.click(screen.getByRole("button", { name: "a 28-minute, three-player raid" }));
+    expect(open).toHaveBeenLastCalledWith("sburb", "UV0R_qgP1joM_F9P72cpAw");
 
     fireEvent.click(await screen.findByRole("button", { name: "someone" }));
     expect(choosePage).toHaveBeenCalledWith("someone");
