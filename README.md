@@ -216,7 +216,10 @@ Every number in it is in the facts it was given (rank 37, 171 earlier kills, 8 h
 
 ## How it's built
 
-React 19 and TypeScript (strict), built with Vite. There are no runtime dependencies besides React.
+React 19 and TypeScript (strict), built with Vite. There are no runtime dependencies besides React. The cursor and the
+right-click menu are the field kit that ghillie.wiki and outside.wiki share: [`public/field-kit.js`](public/field-kit.js)
+is a copy of [jhmcubed/ghillie](https://github.com/jhmcubed/ghillie)'s `public/field-kit.js` (copy it again when that
+one changes), and `data-outside-wiki` on the page gives it outside.wiki's menu.
 
 ```
 relay ──gzip JSONL──▶ Worker: DecompressionStream → TextDecoderStream → line splitter → FightBuilder
