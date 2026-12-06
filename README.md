@@ -4,7 +4,7 @@
 
 **[▶ Open it live: debrief.outside.wiki](https://debrief.outside.wiki)** · React 19 · TypeScript (strict) · Web Workers · canvas · an MCP server for Claude · an LLM recap on Cloudflare Workers AI · 114 tests (Vitest, Testing Library, the MCP SDK's client) · Docker · CI deploys to Cloudflare Pages only when the typecheck, tests and build pass
 
-![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretches of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
+![Debrief on a slow Nex kill, with outside.wiki's 3D replay above the timeline following the playhead all the way: the playhead dragged through the first minute, the wheel zooming in on the blood phase, n stepping to the next stretch of lost ticks, a few seconds played at 1×, and 0 for the whole fight again](docs/debrief.webp)
 
 [outside.wiki](https://outside.wiki)'s replays are for *watching* a fight. Debrief is for *studying* one. It names every
 attack from the weapon and its animation, finds the ticks when your weapon was ready and nothing happened, and lays the
