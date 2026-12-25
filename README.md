@@ -88,7 +88,7 @@ Try it on
   | `c` | compare with another kill |
   | `s` | swap A and B (in a compare) |
 
-![A slow Nex kill in Debrief as its link opens it, a minute in: the summary; outside.wiki's 3D replay of the same tick, the team among the Blood Reavers; the timeline's lanes zoomed to a minute of the fight; what was true at the playhead; and the tick log, where a Blood Reaver has just died](docs/study.jpg)
+![A slow Nex kill in Debrief as its link opens it, a minute in: the summary; the coach; outside.wiki's 3D replay of the same tick, the team among the Blood Reavers; the timeline's lanes zoomed to a minute of the fight; what was true at the playhead; and the tick log, where a Blood Reaver has just died](docs/study.jpg)
 
 ![The slow Nex kill (A) against the quick one (B), 57 seconds in: A's lanes over B's, B's stretched onto A's clock; the split table, with blood the stretch that cost 27 seconds; the map of where each stood; and what each was doing at that moment, A shooting a Blood Reaver while B shoots Nex](docs/compare.png)
 
